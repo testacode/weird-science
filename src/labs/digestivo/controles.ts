@@ -1,5 +1,6 @@
 // Consola de controles (arriba a la derecha). Devuelve los `set` de cada control para que
 // el teclado y el click en la vesícula mantengan la botonera sincronizada.
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorAvanzado } from '../../ui/avanzado'
 import { interruptorPreguntas } from '../../ui/prediccion'
 import { grupo, interruptor, modal, segmentado } from '../../ui/componentes'
@@ -68,6 +69,7 @@ export function crearControles(ini: Inicial, a: Acciones) {
     grupo('Romper el sistema', h('div', { class: 'grupo' }, bilis.el, acido.el)),
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
     h('button', { class: 'boton boton-atajos', type: 'button', onclick: abrirAtajos }, '⌨ Atajos de teclado (H)'),
   )
 

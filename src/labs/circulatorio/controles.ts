@@ -1,4 +1,5 @@
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorPreguntas } from '../../ui/prediccion'
 import { grupo, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
@@ -62,6 +63,7 @@ export function crearControles(inicial: Config, m: Manejadores) {
     grupoRomper,
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
   )
 
   return {

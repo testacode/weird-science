@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { colorSangre } from './constantes'
 import { GASTO_REPOSO, SAO2 } from './model'
-import { AGUJERO_Y, LARGO, posicion, tramo, ubicar, type Zona } from './trayecto'
+import { AGUJERO, LARGO, posicion, tramo, ubicar, type Zona } from './trayecto'
 
 const CANTIDAD = 420
-const RADIO = 0.065
+const RADIO = 0.055
 /** Cuánto se acelera el dibujo del recorrido de la sangre (en la realidad una vuelta completa tarda ≈ 1 min en reposo). */
 const VELOCIDAD = 3
 /** Qué tan rápido vuelven las partículas que se devuelven por la válvula (unidades por segundo) y cuánto tardan en cruzar el agujero. */
@@ -16,7 +16,7 @@ const DENTRO_VENTRICULO = 0.7
 const LARGO_INTERCAMBIO = 1.1
 
 const BLANCO = new THREE.Color(0xffffff)
-const DISPERSION: Record<Zona, number> = { ad: 0.2, vd: 0.2, ai: 0.2, vi: 0.2, arteriaPulmonar: 0.05, venaPulmonar: 0.05, aorta: 0.05, vena: 0.05, pulmon: 0.02, cuerpo: 0.02 }
+const DISPERSION: Record<Zona, number> = { ad: 0.17, vd: 0.13, ai: 0.17, vi: 0.12, arteriaPulmonar: 0.05, venaPulmonar: 0.05, aorta: 0.05, vena: 0.05, pulmon: 0.02, cuerpo: 0.02 }
 
 type Modo = 'normal' | 'reflujo' | 'agujero'
 interface Particula {
@@ -49,7 +49,7 @@ export function crearParticulas(scene: THREE.Scene, svoInicial: number) {
   const lista: Particula[] = Array.from({ length: CANTIDAD }, (_, i) => {
     const s = (i / CANTIDAD) * LARGO
     const { tramo: t } = ubicar(s)
-    const arterial = ['venaPulmonar', 'ai', 'vi', 'aorta'].includes(t.zona)
+    const arterial = ['pulmon', 'venaPulmonar', 'ai', 'vi', 'aorta'].includes(t.zona)
     return {
       s, sat: arterial ? SAO2 : svoInicial, modo: 'normal', t: 0, origen: new THREE.Vector3(),
       desvio: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2),
@@ -58,7 +58,7 @@ export function crearParticulas(scene: THREE.Scene, svoInicial: number) {
 
   const pos = new THREE.Vector3()
   const meta = new THREE.Vector3()
-  const hueco = new THREE.Vector3(0, AGUJERO_Y, 0)
+  const hueco = AGUJERO
   const m = new THREE.Matrix4()
   const giro = new THREE.Quaternion()
   const escala = new THREE.Vector3()

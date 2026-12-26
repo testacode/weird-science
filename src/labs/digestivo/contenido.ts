@@ -20,7 +20,7 @@ export const COMIDAS: Comida[] = [
   { id: 'papas', nombre: 'Papas fritas', gramos: { carbos: 40, proteinas: 4, grasas: 17 } },
 ]
 
-export const GANCHO = `Un tubo de vidrio de casi 9 m. Cada tramo trabaja a su manera${av(', con su pH y sus enzimas')}: rompe los <span class="c-ambar">carbohidratos</span>, las <span class="c-magenta">proteínas</span> y las <span class="c-cielo">grasas</span> hasta moléculas que el intestino delgado puede absorber.`
+export const GANCHO = `Un tubo de casi 9 m, enrollado adentro tuyo. Cada tramo trabaja a su manera${av(', con su pH y sus enzimas')}: rompe los <span class="c-ambar">carbohidratos</span>, las <span class="c-magenta">proteínas</span> y las <span class="c-cielo">grasas</span> hasta moléculas que el intestino delgado puede absorber.`
 
 type Relato = (s: Segmento, e: Estado, c: Config, ph: number) => string
 
@@ -62,7 +62,7 @@ export const COMO_FUNCIONA = `
     <li>Cuando una bolita se achica, se digirió. Cuando vuela hacia el hígado, se absorbió y pasó a la sangre.</li>
     <li>El gráfico muestra cuántos gramos de cada nutriente pasaron a la sangre, hora a hora del tránsito.</li>
     <li>Cuando la comida llega al intestino delgado, aparece una burbuja con un zoom a las <b>vellosidades</b>: son pliegues diminutos que agrandan la superficie de absorción. Los nutrientes digeridos entran por ellas a los capilares (en rojo) y siguen hacia la sangre.</li>
-    <li class="avanzado">El vidrio se tiñe según el pH de cada tramo (rojo ácido, verde neutro, azul básico). Si apagás el ácido gástrico, el estómago pierde el rojo.</li>
+    <li class="avanzado">Cada órgano se tiñe según su pH (rojo ácido, verde neutro, azul básico). Si apagás el ácido gástrico, el estómago pierde el rojo.</li>
     <li class="avanzado">La píldora que acompaña a la comida nombra las enzimas que están actuando en ese tramo. Si algo del modelo las frena, se nota: sin ácido desaparece la pepsina y sin bilis la lipasa queda frenada.</li>
   </ul>
   <h3>El páncreas</h3>
@@ -82,8 +82,8 @@ export const COMO_FUNCIONA = `
   <h3>Predecí antes de correr</h3>
   <p>Cuando rompés la bilis o el ácido, el lab te pregunta qué va a pasar antes de empezar. Elegí, dejá correr el tránsito y al final se revela si acertaste.</p>
   <h3>Qué es real y qué no</h3>
-  <p><b>Real:</b> ${av('el pH por tramo, qué enzima actúa dónde, ')}el orden y la duración relativa de los tramos y las kcal por gramo (4/4/9).</p>
-  <p><b>Simplificado:</b> los tiempos están acortados (en la realidad el estómago tarda unas 4-5 h, el delgado ~4 h y el grueso 30-40 h; acá 3, 4 y 16 h). Las porciones de pan y de papas fritas son de 100 g según tablas; la de la milanesa es aproximada. Las tasas son aproximadas y no hay fibra ni agua. Los bocados no se mezclan entre sí: cada uno viaja solo, y con 3 la porción se reparte en partes iguales. El tamaño, la forma y el lugar del páncreas y del hígado son de maqueta, y la vista explotada no respeta distancias reales. El zoom a las vellosidades es una ilustración: no está a escala y las posiciones de los nutrientes son inventadas, aunque cuántos se ven sale del modelo. Modelo educativo: verificá los datos con tu docente o manual.</p>
+  <p><b>Real:</b> la forma de los órganos (modelos anatómicos del Human Reference Atlas, CC BY 4.0, y BodyParts3D, © The Database Center for Life Science, CC BY 4.0), ${av('el pH por tramo, qué enzima actúa dónde, ')}el orden y la duración relativa de los tramos y las kcal por gramo (4/4/9).</p>
+  <p><b>Simplificado:</b> los tiempos están acortados (en la realidad el estómago tarda unas 4-5 h, el delgado ~4 h y el grueso 30-40 h; acá 3, 4 y 16 h). Las porciones de pan y de papas fritas son de 100 g según tablas; la de la milanesa es aproximada. Las tasas son aproximadas y no hay fibra ni agua. Los bocados no se mezclan entre sí: cada uno viaja solo, y con 3 la porción se reparte en partes iguales. El esófago está acortado para que entre todo; el esófago, el estómago y la vesícula vienen de otro cuerpo y están acomodados a ojo. Los colores son aproximados (el tinte del pH no existe) y los órganos son translúcidos solo para ver la comida. La comida toma un atajo en el último tramo del delgado, y la vista explotada no respeta distancias reales. El zoom a las vellosidades es una ilustración: no está a escala y las posiciones de los nutrientes son inventadas, aunque cuántos se ven sale del modelo. Modelo educativo: verificá los datos con tu docente o manual.</p>
   ${fuentes([
   { texto: '«Atwater system», Wikipedia: 4, 4 y 9 kcal por gramo de carbohidratos, proteínas y grasas.', url: 'https://en.wikipedia.org/wiki/Atwater_system' },
   { texto: 'USDA FoodData Central: carbohidratos, proteínas y grasas del pan blanco y de las papas fritas (cada 100 g).', url: 'https://fdc.nal.usda.gov/food-details/174924/nutrients' },

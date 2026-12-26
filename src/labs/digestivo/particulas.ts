@@ -39,8 +39,10 @@ export function pintar(mesh: THREE.InstancedMesh, macros: Macro[]) {
 }
 
 export function crearParticulas(scene: THREE.Scene, destinoAbsorcion: THREE.Vector3) {
-  const bolitas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ toneMapped: false }), PARTICULAS)
+  const bolitas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true }), PARTICULAS)
   bolitas.frustumCulled = false
+  // Después de los órganos translúcidos: si no, varias capas de tejido les apagan el color.
+  bolitas.renderOrder = 10
   scene.add(bolitas)
   let particulas: Particula[] = []
   const matriz = new THREE.Matrix4()
@@ -80,7 +82,7 @@ export function crearParticulas(scene: THREE.Scene, destinoAbsorcion: THREE.Vect
       const fAbs = pool.absorbido / total
       const fDig = pool.digerido / total
       puntoEnTubo(posicion + p.desfase, pos).addScaledVector(p.offset, radioEnTubo(posicion)).add(despEnTubo(posicion + p.desfase, f, desp))
-      let tam = p.rango < fAbs + fDig ? 0.055 : 0.11
+      let tam = p.rango < fAbs + fDig ? 0.05 : 0.09
       if (p.rango < fAbs) {
         if (p.absorbidaEn === null) {
           p.absorbidaEn = ahora

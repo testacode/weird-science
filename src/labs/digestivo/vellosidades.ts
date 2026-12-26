@@ -2,6 +2,8 @@
 // de cada una (en rojo) y los nutrientes ya digeridos entrando hacia la sangre.
 // Va en su propio canvas redondo con su propio renderer; solo dibuja mientras se ve.
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { tejido } from '../../escena/organos'
 import { h } from '../../ui/dom'
 import { MACROS, type Macro } from './model'
 import { cuotas, pintar } from './particulas'
@@ -32,13 +34,15 @@ export function crearVellosidades(contenedor: HTMLElement) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x0b1816)
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.5
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 30)
   camera.position.set(0, -0.2, 6.5)
   const luz = new THREE.DirectionalLight(0xffffff, 2)
   luz.position.set(2, 4, 5)
-  scene.add(new THREE.AmbientLight(0xffffff, 1.1), luz)
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4), luz)
 
-  const pared = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 4), new THREE.MeshStandardMaterial({ color: 0x8a3446, roughness: 0.8 }))
+  const pared = new THREE.Mesh(new THREE.BoxGeometry(8, 1.2, 4), tejido({ color: 0xb35a5e, mancha: 0x7c2c36, grano: 3, relieve: 0.03 }))
   pared.position.y = BASE_Y - 0.6
   const material = (color: number, e: number) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: e, roughness: 0.5 })
   const sangre = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 8, 16), material(0xd1303f, 0.7))
@@ -54,7 +58,7 @@ export function crearVellosidades(contenedor: HTMLElement) {
       grupo.position.set(x, BASE_Y, fila.z)
       const cuerpo = new THREE.Mesh(
         new THREE.CapsuleGeometry(0.27, alto - 0.54, 6, 16),
-        new THREE.MeshStandardMaterial({ color: fila.color, emissive: fila.color, emissiveIntensity: 0.12, roughness: 0.55, transparent: true, opacity: 0.6, depthWrite: false }),
+        tejido({ color: fila.color, mancha: 0xb85a70, grano: 9, relieve: 0.03, opacity: 0.35, canto: 0.9 }),
       )
       cuerpo.position.y = alto / 2
       const capilar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, alto - 0.3, 10), material(0xff4a4a, fila.brillo + 0.3))

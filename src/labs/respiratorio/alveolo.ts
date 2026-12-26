@@ -1,6 +1,8 @@
 // Burbuja de zoom a un alvéolo: el aire de adentro (O₂ cielo, CO₂ magenta), el capilar que lo rodea (sangre) y los
 // gases cruzando la pared. Va en su propio canvas redondo con su propio renderer, como la burbuja del digestivo.
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { tejido } from '../../escena/organos'
 import { h } from '../../ui/dom'
 import { numero } from '../../ui/formato'
 import { CIELO_HEX, MAGENTA_HEX, colorSangre } from './constantes'
@@ -44,14 +46,16 @@ export function crearAlveolo(contenedor: HTMLElement) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(0x0b1816)
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.5
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 30)
   camera.position.set(0, 0.4, 6.3)
   camera.lookAt(0, 0.4, 0)
   const luz = new THREE.DirectionalLight(0xffffff, 2)
   luz.position.set(2, 4, 5)
-  scene.add(new THREE.AmbientLight(0xffffff, 1.1), luz)
+  scene.add(new THREE.AmbientLight(0xffffff, 0.5), luz)
 
-  const vidrio = new THREE.MeshPhysicalMaterial({ color: 0xffc2d0, transparent: true, opacity: 0.22, roughness: 0.1, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide })
+  const vidrio = tejido({ color: 0xf0a9a4, mancha: 0xc4656a, grano: 2.5, relieve: 0.02, opacity: 0.1, canto: 0.8, roughness: 0.3 })
   const bolsa = new THREE.Mesh(new THREE.SphereGeometry(RADIO, 40, 28), vidrio)
   const boca = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.6, 20, 1, true), vidrio)
   boca.position.y = RADIO + 0.55
@@ -64,10 +68,16 @@ export function crearAlveolo(contenedor: HTMLElement) {
     return new THREE.Vector3(Math.cos(lat) * Math.cos(a), Math.sin(lat), Math.cos(lat) * Math.sin(a)).multiplyScalar(CAPILAR)
   })
   const curva = new THREE.CatmullRomCurve3(puntos, true)
-  const sangre = new THREE.MeshStandardMaterial({ roughness: 0.4, emissiveIntensity: 0.25, transparent: true, opacity: 0.55 })
+  const sangre = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.6, emissiveIntensity: 0.12, transparent: true, opacity: 0.4, depthWrite: false })
   scene.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 120, 0.15, 12, true), sangre))
-  const globulo = new THREE.MeshStandardMaterial({ roughness: 0.4, emissiveIntensity: 0.4 })
-  const globulos = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), globulo, GLOBULOS)
+  const globulo = new THREE.MeshPhysicalMaterial({ roughness: 0.4, clearcoat: 0.4, emissiveIntensity: 0.25 })
+  // Glóbulo rojo: un disco hundido en el medio, de los dos lados.
+  const perfil = Array.from({ length: 25 }, (_, i) => {
+    const a = (i / 24) * Math.PI
+    const r = Math.sin(a)
+    return new THREE.Vector2(r, -Math.cos(a) * (0.14 + 0.24 * r * r))
+  })
+  const globulos = new THREE.InstancedMesh(new THREE.LatheGeometry(perfil, 24), globulo, GLOBULOS)
   globulos.frustumCulled = false
   scene.add(globulos)
   const muestras = Array.from({ length: 96 }, (_, i) => curva.getPointAt(i / 96))
@@ -94,6 +104,8 @@ export function crearAlveolo(contenedor: HTMLElement) {
 
   const m = new THREE.Matrix4()
   const giro = new THREE.Quaternion()
+  const tumbo = new THREE.Quaternion()
+  const angulos = new THREE.Euler()
   const pos = new THREE.Vector3()
   const esc = new THREE.Vector3()
   const oculto = (malla: THREE.InstancedMesh, i: number) => malla.setMatrixAt(i, m.compose(pos.set(0, -9, 0), giro, esc.setScalar(0)))
@@ -114,7 +126,7 @@ export function crearAlveolo(contenedor: HTMLElement) {
       globulo.emissive.copy(color)
       for (let i = 0; i < GLOBULOS; i++) {
         curva.getPointAt((i / GLOBULOS + ciclo * 0.05) % 1, pos)
-        globulos.setMatrixAt(i, m.compose(pos, giro, esc.setScalar(0.1)))
+        globulos.setMatrixAt(i, m.compose(pos, tumbo.setFromEuler(angulos.set(i * 1.7 + ciclo * 0.6, 0, i * 2.3 + ciclo * 0.4)), esc.setScalar(0.125)))
       }
       globulos.instanceMatrix.needsUpdate = true
 

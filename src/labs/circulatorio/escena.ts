@@ -1,24 +1,24 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario, FONDO } from '../../escena/escenario'
+import { iluminarEstudio } from '../../escena/estudio'
 import { crearPildoras } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import { crearCorazon } from './corazon'
 import type { Config, Derivados, Estado } from './model'
 import { crearOrganos } from './organos'
 import { crearParticulas } from './particulas'
-import { AGUJERO_Y, CAMARA_X, VALVULA_Y } from './trayecto'
+import { AGUJERO, VALVULAS } from './trayecto'
 
 /** Lo que tiene que entrar a lo ancho (la maqueta, base incluida) y a lo alto. */
 const ANCHO_MAQUETA = 7.6
-const ALTO_MUNDO = 9.8
-const CENTRO = new THREE.Vector3(0, 0.55, 0)
+const ALTO_MUNDO = 10.2
+const CENTRO = new THREE.Vector3(0, 0.7, 0)
 
 export function crearEscena(contenedor: HTMLElement, svoInicial: number) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.25, niebla: { cerca: 40, lejos: 80 } })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.15, niebla: { cerca: 40, lejos: 80 }, realista: true })
+  iluminarEstudio(scene, renderer, { luz: 0.9 })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)
@@ -36,12 +36,6 @@ export function crearEscena(contenedor: HTMLElement, svoInicial: number) {
     scene.fog = new THREE.Fog(FONDO, distancia + 20, distancia + 50)
   })
 
-  const luz = new THREE.DirectionalLight(0xffffff, 1.3)
-  luz.position.set(3, 9, 7)
-  const acento = new THREE.PointLight(0xff5a5a, 18, 24)
-  acento.position.set(-4, 3, 4)
-  scene.add(luz, acento)
-
   const corazon = crearCorazon(scene)
   const organos = crearOrganos(scene)
   const sangre = crearParticulas(scene, svoInicial)
@@ -49,15 +43,15 @@ export function crearEscena(contenedor: HTMLElement, svoInicial: number) {
   const rotulos = crearPildoras(contenedor, camera)
   const fijo = (texto: string, x: number, y: number, z = 0.5, origen: 'izquierda' | 'derecha' | 'centro' = 'centro', dx = 0, dy = 0) =>
     rotulos.crear(texto, { ancla: new THREE.Vector3(x, y, z), origen, dx, dy })
-  fijo('Aurícula derecha', -CAMARA_X, 2.95, 0.5, 'centro', 0, -4)
-  fijo('Ventrículo derecho', -CAMARA_X, -0.45, 0.5, 'centro', 0, 8)
-  fijo('Aurícula izquierda', CAMARA_X, 2.95, 0.5, 'centro', 0, -4)
-  fijo('Ventrículo izquierdo', CAMARA_X, -0.45, 0.5, 'centro', 0, 8)
-  fijo('Tabique', 0, -0.95, 0.5)
-  const pulmon = fijo('', -2.6, 5.15, 0.3, 'izquierda')
-  const cuerpo = fijo('', -3.0, -3.55, 0.5, 'izquierda')
-  const fuga = fijo('Válvula con fuga', CAMARA_X, VALVULA_Y, 0.4, 'izquierda', 40, 0)
-  const agujero = fijo('Agujero en el tabique', 0, AGUJERO_Y, 0.5, 'centro', 0, 26)
+  fijo('Aurícula derecha', -1.6, 2.4, 0, 'derecha', -4)
+  fijo('Ventrículo derecho', -1.45, 0.3, 0, 'derecha', -4)
+  fijo('Aurícula izquierda', 1.3, 2.1, 0, 'izquierda', 4)
+  fijo('Ventrículo izquierdo', 1.35, 0.1, 0, 'izquierda', 4)
+  fijo('Tabique', -0.3, -0.95, 0, 'centro', 0, 12)
+  const pulmon = fijo('', -2.6, 5.35, 0.3, 'izquierda')
+  const cuerpo = fijo('', -3.0, -3.55, 0.6, 'izquierda')
+  const fuga = fijo('Válvula con fuga', VALVULAS.mitral.x + 0.8, VALVULAS.mitral.y, 0, 'izquierda', 10)
+  const agujero = fijo('Agujero en el tabique', AGUJERO.x, AGUJERO.y, 0.3, 'centro', 0, 84)
   fuga.el.hidden = agujero.el.hidden = true
 
   let fase = 0

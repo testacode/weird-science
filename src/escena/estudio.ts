@@ -60,7 +60,7 @@ export function iluminarEstudio(scene: THREE.Scene, renderer: THREE.WebGLRendere
 }
 
 /** Mesada de nogal con el filo lima de la marca. La tapa queda en y = 0. */
-export function crearMesada(scene: THREE.Scene, { ancho = 11, fondo = 5, x = 0, z = 0, escala = 1 } = {}) {
+export function crearMesada(scene: THREE.Object3D, { ancho = 11, fondo = 5, x = 0, z = 0, escala = 1 } = {}) {
   const grueso = 0.4 * escala
   const madera = new THREE.MeshStandardMaterial({ ...cargarMapas(nogalColor, nogalNormal, nogalRugosidad), color: 0x7c7466 })
   const tapa = new THREE.Mesh(proyectarUV(new RoundedBoxGeometry(ancho, grueso, fondo, 5, 0.07 * escala), 0.28 / escala), madera)

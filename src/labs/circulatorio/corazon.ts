@@ -1,100 +1,117 @@
 import * as THREE from 'three'
+import { conSombra } from '../../escena/estudio'
+import { cargarPiezas, deformable, tejido, type Campo } from '../../escena/organos'
+import urlCorazon from '../../modelos/corazon-corte.glb?url'
 import { MAGENTA_HEX, colorSangre } from './constantes'
 import { SAO2, VFS, volumenVentriculo, type Config, type Derivados, type Estado } from './model'
-import { AGUJERO_Y, ATRIO_Y, CAMARA_X, VALVULA_Y, VENTRICULO_Y } from './trayecto'
+import { AGUJERO, CORAZON, VALVULAS } from './trayecto'
 
-/** Volumen (mL) al que se dibuja la cámara con su tamaño base: el VFD de reposo. */
+/** Volumen (mL) con el que el modelo queda en su tamaño original: el VFD de reposo. */
 const VOLUMEN_BASE = VFS + 70
-const SEPTO = { ancho: 0.34, profundo: 1.0, abajo: -0.4, arriba: 2.85 }
+const VALVULA_HEX = 0xf0dfc8
+/** Cuánto tiñe la sangre la cara interna de cada cavidad. */
+const TINTE = 0.5
+/** Medio largo (X) del túnel del tabique. */
+const TUNEL = 0.36
 
-const vidrio = (opacidad: number, lado: THREE.Side = THREE.DoubleSide) =>
-  new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: opacidad, roughness: 0.15, clearcoat: 1, envMapIntensity: 0.4, depthWrite: false, side: lado })
+const suave = THREE.MathUtils.smoothstep
+const v = (x: number, y: number, z = -0.12) => new THREE.Vector3(x, y, z)
 
-/** Cámara del corazón: una cavidad de vidrio teñida con el color de la sangre y la pared de músculo alrededor. */
-function camara(x: number, y: number, radios: [number, number, number]) {
-  const grupo = new THREE.Group()
-  grupo.position.set(x, y, 0)
-  const geo = new THREE.SphereGeometry(1, 36, 24)
-  const sangre = new THREE.Mesh(geo, vidrio(0.2))
-  const pared = new THREE.Mesh(geo, vidrio(0.25, THREE.BackSide))
-  sangre.scale.set(...radios)
-  pared.scale.set(radios[0] * 1.09, radios[1] * 1.09, radios[2] * 1.09)
-  grupo.add(sangre, pared)
-  return {
-    grupo,
-    color: (c: THREE.Color) => {
-      ;(sangre.material as THREE.MeshPhysicalMaterial).color.copy(c)
-      ;(pared.material as THREE.MeshPhysicalMaterial).color.copy(c).multiplyScalar(0.65)
-    },
+/** La cavidad se achica hacia su eje (de `a` a `b`): fuerte adentro, poco en la cara de afuera, así la pared engrosa. */
+function contrae(a: THREE.Vector3, b: THREE.Vector3, adentro: number, afuera: number): Campo {
+  const eje = new THREE.Line3(a, b)
+  const q = new THREE.Vector3()
+  return (p, d) => {
+    eje.closestPointToPoint(p, true, q)
+    d.copy(q).sub(p).multiplyScalar(1 - suave(p.distanceTo(q), adentro, afuera))
   }
 }
+const CAVIDADES = [
+  contrae(v(0.6, 1.25), v(0.1, -0.35), 0.3, 1.0),
+  contrae(v(-0.76, 1.05), v(-0.52, -0.45), 0.35, 0.95),
+  contrae(v(0.55, 2.25), v(0.6, 2.5), 0.4, 1.0),
+  contrae(v(-0.7, 2.05), v(-0.65, 2.3), 0.4, 1.0),
+]
 
-/** Dos hojas que se abren siguiendo el flujo (hacia −Y del grupo): cerradas bloquean el paso. */
-function valvula(posicion: THREE.Vector3, flujo: THREE.Vector3, ancho: number) {
-  const grupo = new THREE.Group()
-  grupo.position.copy(posicion)
-  grupo.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), flujo.clone().normalize())
-  const material = new THREE.MeshStandardMaterial({ color: 0xcdb8a6, roughness: 0.6 })
-  const pivotes = [-1, 1].map((lado) => {
-    const pivote = new THREE.Group()
-    pivote.position.x = (lado * ancho) / 2
-    const hoja = new THREE.Mesh(new THREE.BoxGeometry(ancho / 2, 0.035, ancho * 0.8), material)
-    hoja.position.x = (-lado * ancho) / 4
-    pivote.add(hoja)
-    grupo.add(pivote)
-    return { pivote, lado }
-  })
-  let abierta = 0
-  return {
-    grupo,
-    material,
-    /** Acerca la apertura (0 cerrada, 1 abierta) a `objetivo`. */
-    actualizar(objetivo: number, dt: number) {
-      abierta += (objetivo - abierta) * Math.min(dt * 18, 1)
-      for (const { pivote, lado } of pivotes) pivote.rotation.z = lado * abierta * 1.25
-    },
+/** Las hojas de una válvula se juntan en su centro: nada en el anillo, todo en el borde libre. */
+const cierraHojas = (centro: THREE.Vector3, anillo: number, borde: number): Campo => (p, d) => d.set((centro.x - p.x) * suave(anillo - p.y, 0, anillo - borde) * 0.92, 0, 0)
+function cierraCopas(centro: THREE.Vector3, flujo: THREE.Vector3): Campo {
+  const eje = flujo.clone().normalize()
+  return (p, d) => {
+    d.copy(p).sub(centro)
+    const avance = d.dot(eje)
+    d.addScaledVector(eje, -avance).multiplyScalar(-0.75 * suave(avance, -0.2, 0.3))
   }
 }
+const CIERRES: Record<string, Campo> = {
+  tricuspide: cierraHojas(VALVULAS.tricuspide, 1.5, 1.05),
+  mitral: cierraHojas(VALVULAS.mitral, 1.66, 1.24),
+  pulmonar: cierraCopas(VALVULAS.pulmonar, new THREE.Vector3(0.05, 1, 0.15)),
+  aortica: cierraCopas(VALVULAS.aortica, new THREE.Vector3(0.05, 1, 0.15)),
+}
 
-/** El corazón de cuatro cavidades: cámaras que se llenan y vacían, cuatro válvulas y el tabique (con su agujero, si lo hay). */
+/** Un corazón real abierto por la mitad: cavidades que se llenan y vacían, cuatro válvulas y el tabique (con su agujero, si lo hay). */
 export function crearCorazon(scene: THREE.Scene) {
-  const ad = camara(-CAMARA_X, ATRIO_Y, [0.72, 0.55, 0.5])
-  const ai = camara(CAMARA_X, ATRIO_Y, [0.72, 0.55, 0.5])
-  const vd = camara(-CAMARA_X, VENTRICULO_Y, [0.74, 0.98, 0.58])
-  const vi = camara(CAMARA_X, VENTRICULO_Y, [0.78, 1.0, 0.64])
-  scene.add(ad.grupo, ai.grupo, vd.grupo, vi.grupo)
-
-  const tricuspide = valvula(new THREE.Vector3(-CAMARA_X, VALVULA_Y, 0), new THREE.Vector3(0, -1, 0), 0.66)
-  const mitral = valvula(new THREE.Vector3(CAMARA_X, VALVULA_Y, 0), new THREE.Vector3(0, -1, 0), 0.66)
-  const pulmonar = valvula(new THREE.Vector3(-0.4, 1.35, 0.4), new THREE.Vector3(0.25, 0.85, 0.35), 0.3)
-  const aortica = valvula(new THREE.Vector3(1.55, 0.65, 0), new THREE.Vector3(1, 0, 0), 0.3)
-  scene.add(tricuspide.grupo, mitral.grupo, pulmonar.grupo, aortica.grupo)
-
-  // Tabique: una pared entre los dos lados; el agujero es el hueco entre las dos piezas.
-  const tabique = new THREE.MeshStandardMaterial({ color: 0x7d2c3f, roughness: 0.7, transparent: true, opacity: 0.85 })
-  const pieza = () => new THREE.Mesh(new THREE.BoxGeometry(SEPTO.ancho, 1, SEPTO.profundo), tabique)
-  const abajo = pieza()
-  const arriba = pieza()
-  const borde = new THREE.MeshBasicMaterial({ color: MAGENTA_HEX, toneMapped: false })
-  const bordes = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(SEPTO.ancho + 0.04, 0.035, SEPTO.profundo + 0.04), borde))
-  scene.add(abajo, arriba, ...bordes)
-
-  const color = new THREE.Color()
-  let hueco = -1
-  function ajustarTabique(alto: number) {
-    if (alto === hueco) return
-    hueco = alto
-    const corte = AGUJERO_Y - alto / 2
-    const tope = AGUJERO_Y + alto / 2
-    abajo.scale.y = Math.max(corte - SEPTO.abajo, 0.001)
-    abajo.position.set(0, SEPTO.abajo + abajo.scale.y / 2, 0)
-    arriba.scale.y = Math.max(SEPTO.arriba - tope, 0.001)
-    arriba.position.set(0, tope + arriba.scale.y / 2, 0)
-    bordes[0].position.set(0, corte, 0)
-    bordes[1].position.set(0, tope, 0)
-    bordes.forEach((b) => (b.visible = alto > 0))
+  /** Centro (y, z), radio y medio largo del túnel; compartido por todo lo que el agujero atraviesa. */
+  const hueco = { value: new THREE.Vector4(AGUJERO.y, AGUJERO.z, 0, TUNEL) }
+  const perforado = (material: THREE.Material) => {
+    const previo = material.onBeforeCompile
+    material.onBeforeCompile = (s, renderer) => {
+      previo.call(material, s, renderer)
+      s.uniforms.uHueco = hueco
+      s.fragmentShader = s.fragmentShader
+        .replace('void main() {', 'uniform vec4 uHueco;\nvoid main() {')
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\nif (abs(vTejido.x - (${AGUJERO.x.toFixed(2)})) < uHueco.w && distance(vTejido.yz, uHueco.xy) < uHueco.z) discard;`)
+    }
+    material.customProgramCacheKey = () => 'tejido-hueco'
+    return material
   }
-  ajustarTabique(0)
+
+  const auricula = { color: 0xc98078, mancha: 0x9a4a44, grano: 3.2, relieve: 0.016 }
+  const ventriculo = { color: 0xb04a42, mancha: 0x8a302b, grano: 4.5, relieve: 0.02, fibras: [1, 0.6, 1] as [number, number, number] }
+  const cavidad = { ad: tejido(auricula), ai: tejido(auricula), vd: tejido(ventriculo), vi: tejido(ventriculo) }
+  const base = { ad: new THREE.Color(auricula.color), ai: new THREE.Color(auricula.color), vd: new THREE.Color(ventriculo.color), vi: new THREE.Color(ventriculo.color) }
+  // La cara del corte: carne con las fibras a la vista.
+  const corte = tejido({ color: 0xa23530, mancha: 0xb9524a, grano: 9, relieve: 0.012, fibras: [1, 0.45, 1], roughness: 0.45 })
+  const corteAuricula = tejido({ color: 0xb9564f, mancha: 0xc97468, grano: 7, relieve: 0.01, roughness: 0.45 })
+  const valvula = tejido({ color: VALVULA_HEX, mancha: 0xdcbfa2, grano: 4, relieve: 0.006, roughness: 0.4 })
+  const mitral = tejido({ color: VALVULA_HEX, mancha: 0xdcbfa2, grano: 4, relieve: 0.006, roughness: 0.4 })
+  const papilar = tejido({ color: 0xcf8a78, mancha: 0x9a4a40, grano: 4, relieve: 0.014, fibras: [1, 0.3, 1] })
+  const materiales: Record<string, THREE.Material> = {
+    ...cavidad, tabique: perforado(tejido(ventriculo)), papilares: papilar, papilaresCorte: corte, viCorte: corte, vdCorte: corte, tabiqueCorte: corte,
+    adCorte: corteAuricula, aiCorte: corteAuricula, mitral, mitralCorte: mitral, tricuspide: valvula, tricuspideCorte: valvula, aortica: valvula, pulmonar: valvula,
+  }
+  for (const m of [cavidad.vd, cavidad.vi, corte]) perforado(m)
+
+  const mover: { f: (k: number[]) => void; valvula?: string }[] = []
+  void cargarPiezas(urlCorazon, new THREE.Matrix4().makeScale(CORAZON.escala, CORAZON.escala, CORAZON.escala).setPosition(0, CORAZON.y, 0)).then((piezas) => {
+    for (const [nombre, geometria] of Object.entries(piezas)) {
+      const pieza = new THREE.Mesh(geometria, materiales[nombre])
+      pieza.frustumCulled = false
+      scene.add(conSombra(pieza))
+      const cierre = nombre.replace('Corte', '')
+      mover.push(cierre in CIERRES ? { f: deformable(geometria, [...CAVIDADES, CIERRES[cierre]]), valvula: cierre } : { f: deformable(geometria, CAVIDADES) })
+    }
+  })
+
+  // El túnel del agujero, con su borde marcado.
+  const defecto = new THREE.Group()
+  const pared = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, TUNEL * 1.1, 40, 1, true), tejido({ color: 0xc4527e, mancha: 0x8c2c50, grano: 4, relieve: 0.01 }))
+  pared.rotation.z = Math.PI / 2
+  const aros = [-1, 1].map((lado) => {
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 12, 48), new THREE.MeshBasicMaterial({ color: MAGENTA_HEX, toneMapped: false }))
+    aro.rotation.y = Math.PI / 2
+    aro.position.x = lado * TUNEL * 0.55
+    return aro
+  })
+  defecto.position.copy(AGUJERO)
+  defecto.add(pared, ...aros)
+  scene.add(defecto)
+
+  /** Cuánto está abierta cada válvula (0 a 1). */
+  const abierta: Record<string, number> = { tricuspide: 0, mitral: 0, pulmonar: 0, aortica: 0 }
+  const color = new THREE.Color()
+  const tenir = (cual: keyof typeof cavidad, sangre: THREE.Color) => cavidad[cual].color.copy(base[cual]).lerp(sangre, TINTE)
 
   return {
     /** `fase`: del latido (0 a 1); `dt`: segundos reales (0 en pausa). */
@@ -102,29 +119,32 @@ export function crearCorazon(scene: THREE.Scene) {
       const fs = (d.sistole * c.frecuencia) / 60
       const sistole = fase < fs
       // Un ventrículo muy agrandado (por un defecto grave) no se dibuja más grande que esto.
-      const cubo = (volumen: number) => Math.min(Math.cbrt(volumen / VOLUMEN_BASE), 1.5)
-      vi.grupo.scale.setScalar(cubo(volumenVentriculo(fase, c.frecuencia, d.expulsa)))
-      vd.grupo.scale.setScalar(cubo(volumenVentriculo(fase, c.frecuencia, (d.pulmones * 1000) / c.frecuencia)))
+      const cubo = (volumen: number) => Math.min(Math.cbrt(volumen / VOLUMEN_BASE), 1.4)
+      const vi = cubo(volumenVentriculo(fase, c.frecuencia, d.expulsa))
+      const vd = cubo(volumenVentriculo(fase, c.frecuencia, (d.pulmones * 1000) / c.frecuencia))
       // La aurícula se contrae justo antes de la sístole.
       const x = (fase - fs) / (1 - fs)
-      const patada = 1 - 0.12 * (x > 0.8 ? Math.sin((Math.PI * (x - 0.8)) / 0.2) : 0)
-      ad.grupo.scale.setScalar(patada)
-      ai.grupo.scale.setScalar(patada)
+      const patada = 0.16 * (x > 0.8 ? Math.sin((Math.PI * (x - 0.8)) / 0.2) : 0)
 
       const fuga = c.defecto === 'valvula' ? Math.min(0.85, c.gravedad * 1.4) : 0
-      tricuspide.actualizar(sistole ? 0 : 1, dt)
-      mitral.actualizar(sistole ? fuga : 1, dt)
-      pulmonar.actualizar(sistole ? 1 : 0, dt)
-      aortica.actualizar(sistole ? 1 : 0, dt)
-      mitral.material.color.set(c.defecto === 'valvula' ? MAGENTA_HEX : 0xcdb8a6)
+      const objetivo: Record<string, number> = { tricuspide: sistole ? 0 : 1, mitral: sistole ? fuga : 1, pulmonar: sistole ? 1 : 0, aortica: sistole ? 1 : 0 }
+      for (const k in abierta) abierta[k] += (objetivo[k] - abierta[k]) * Math.min(dt * 18, 1)
+      const valores = [1 - vi, 1 - vd, patada, patada]
+      for (const { f, valvula: cual } of mover) f(cual ? [...valores, 1 - abierta[cual]] : valores)
+      mitral.color.set(c.defecto === 'valvula' ? MAGENTA_HEX : VALVULA_HEX)
 
-      ajustarTabique(c.defecto === 'tabique' ? 0.14 + 0.5 * c.gravedad : 0)
+      const radio = c.defecto === 'tabique' ? 0.07 + 0.2 * c.gravedad : 0
+      hueco.value.z = radio
+      defecto.visible = radio > 0
+      if (radio > 0) {
+        pared.scale.set(radio, 1, radio)
+        aros.forEach((a) => a.scale.setScalar(radio))
+      }
 
-      colorSangre(e.svo2, color)
-      ad.color(color)
-      vd.color(colorSangre(d.satPulmonar, color))
-      ai.color(colorSangre(SAO2, color))
-      vi.color(color)
+      tenir('ad', colorSangre(e.svo2, color))
+      tenir('vd', colorSangre(d.satPulmonar, color))
+      tenir('ai', colorSangre(SAO2, color))
+      tenir('vi', color)
     },
   }
 }

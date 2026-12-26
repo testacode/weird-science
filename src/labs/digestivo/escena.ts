@@ -1,9 +1,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { crearMesada, iluminarEstudio } from '../../escena/estudio'
 import { MAX_BOCADOS } from './bocados'
 import { DESP_HIGADO, DESP_PANCREAS, DESP_TRAMO, despEnTubo } from './explosion'
 import { DELGADO, MACROS, phSegmento, posicionEnTubo, type Config, type Estado, type Macro } from './model'
@@ -16,17 +15,19 @@ import { crearVellosidades } from './vellosidades'
 
 /** Cuánto se aleja la cámara con la vista explotada, para que entre todo. */
 const ALEJAR_EXPLOTADA = 0.14
-const VIDRIO = new THREE.Color(0xdffff0)
-/** Qué tanto manda el pH sobre el color del vidrio (0 = blanco verdoso, 1 = color puro). */
-const FUERZA_PH = 0.85
-/** El vidrio también emite un poco de su color de pH, si no el tinte se pierde contra el fondo oscuro. */
-const BRILLO_PH = 0.34
+/** Color natural del tubo, sin el tinte del pH. */
+const TEJIDO = new THREE.Color(0xcf4f43)
+/** Qué tanto manda el pH sobre el color del órgano (0 = color natural, 1 = color puro), y cuánto donde está la comida. */
+const FUERZA_PH = 0.16
+const FUERZA_PH_ACTIVO = 0.42
+/** Los órganos también emiten un poco de su color de pH, si no el tinte se pierde contra el fondo oscuro. */
+const BRILLO_PH = 0.05
 const BRILLO_ACTIVO = 0.12
 const suavizar = (dt: number, ritmo: number) => 1 - Math.exp(-dt * ritmo)
 
 export function crearEscena(contenedor: HTMLElement, nombres: string[]) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor)
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.12, niebla: { cerca: 26, lejos: 50 }, realista: true })
+  iluminarEstudio(scene, renderer, { luz: 0.9 })
   camera.position.set(0.8, 0.4, 15.5)
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.set(0.8, 0.4, 0)
@@ -38,14 +39,6 @@ export function crearEscena(contenedor: HTMLElement, nombres: string[]) {
   // La burbuja de zoom queda a la izquierda de la consola: ancho real de la columna, no un número fijo.
   encuadrarEntreHuds(camera, contenedor, ({ der }) => contenedor.style.setProperty('--hud-der', `${der}px`))
 
-  const vidrio = new THREE.MeshPhysicalMaterial({
-    color: VIDRIO, transmission: 1, roughness: 0.1, thickness: 0.35, ior: 1.4, emissive: VIDRIO, emissiveIntensity: 0.15,
-  })
-  const tubos = TRAMOS.map((t) => {
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(t.curva, 160, t.radio, 28, false), vidrio.clone())
-    scene.add(mesh)
-    return mesh
-  })
   // En la vista explotada, una línea tenue une el final de cada órgano con el principio del siguiente.
   const uniones = new THREE.LineSegments(
     new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRAMOS.length - 1) * 6), 3)),
@@ -56,22 +49,10 @@ export function crearEscena(contenedor: HTMLElement, nombres: string[]) {
 
   const organos = crearOrganos(scene)
 
-  const mesada = new THREE.Mesh(new RoundedBoxGeometry(7.5, 0.45, 3.2, 4, 0.12), new THREE.MeshStandardMaterial({ color: 0x17221f, roughness: 0.55, metalness: 0.3 }))
-  mesada.position.set(0, -4.6, 0)
-  const borde = new THREE.Mesh(new THREE.BoxGeometry(7.3, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xc6f35e }))
-  borde.position.set(0, -4.4, 1.6)
-  const piso = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x0a1413, roughness: 0.9 }))
-  piso.rotation.x = -Math.PI / 2
-  piso.position.y = -4.85
-  scene.add(mesada, borde, piso)
-
-  const luz = new THREE.DirectionalLight(0xffffff, 1.6)
-  luz.position.set(4, 8, 6)
-  const ambar = new THREE.PointLight(0xffc857, 30, 20)
-  ambar.position.set(-5, 1, 3)
-  const cielo = new THREE.PointLight(0x5ec8ff, 30, 20)
-  cielo.position.set(5, -1, 3)
-  scene.add(luz, ambar, cielo)
+  const mesada = new THREE.Group()
+  mesada.position.y = -4.6
+  crearMesada(mesada, { ancho: 7.5, fondo: 3.4 })
+  scene.add(mesada)
 
   const particulas = crearParticulas(scene, organos.centroHigado)
   const vellosidades = crearVellosidades(contenedor)
@@ -80,9 +61,9 @@ export function crearEscena(contenedor: HTMLElement, nombres: string[]) {
   const iPancreas = TRAMOS.length + 2
   const rotulos = crearRotulos(contenedor, camera, [
     ...TRAMOS.map((t, i) => ({ texto: nombres[i], ancla: t.ancla, desp: DESP_TRAMO[i] })),
-    { texto: 'Hígado', ancla: new THREE.Vector3(-2.35, 2.55, 0), desp: DESP_HIGADO },
-    { texto: 'Vesícula · tocala', ancla: new THREE.Vector3(-1.75, 1.45, 0.3), desp: DESP_HIGADO },
-    { texto: 'Páncreas', ancla: new THREE.Vector3(2.2, 0.35, -0.3), desp: DESP_PANCREAS },
+    { texto: 'Hígado', ancla: new THREE.Vector3(-1.9, 2.95, 0), desp: DESP_HIGADO },
+    { texto: 'Vesícula · tocala', ancla: new THREE.Vector3(-1.25, 0.95, 2.2), desp: DESP_HIGADO },
+    { texto: 'Páncreas', ancla: new THREE.Vector3(0.1, 1.0, 0.9), desp: DESP_PANCREAS },
   ], MAX_BOCADOS)
 
   // Click sobre la vesícula (sin confundirlo con arrastrar la cámara).
@@ -153,22 +134,19 @@ export function crearEscena(contenedor: HTMLElement, nombres: string[]) {
       const viajando = estados.filter((e) => !e.terminado)
       const activos = new Set(viajando.map((e) => e.segmento))
       const enDelgado = activos.has(DELGADO)
-      tubos.forEach((t, i) => {
-        t.position.copy(DESP_TRAMO[i]).multiplyScalar(f)
-        colorPh(phSegmento(i, config), destino).lerp(VIDRIO, 1 - FUERZA_PH)
-        // Los colores oscuros (rojo, azul) necesitan más emisión que el verde neutro para leerse igual de claros.
-        const luminancia = destino.r * 0.3 + destino.g * 0.59 + destino.b * 0.11
-        t.material.emissiveIntensity = BRILLO_PH - 0.22 * luminancia + (activos.has(i) ? BRILLO_ACTIVO : 0)
+      organos.tramos.forEach(({ material }, i) => {
+        colorPh(phSegmento(i, config), destino)
         const paso = primerCuadro ? 1 : suavizar(dt, 4)
-        t.material.color.lerp(destino, paso)
-        t.material.emissive.lerp(destino, paso)
+        material.emissive.lerp(destino, paso)
+        material.emissiveIntensity = BRILLO_PH + (activos.has(i) ? BRILLO_ACTIVO : 0)
+        material.color.lerp(destino.lerp(TEJIDO, 1 - (activos.has(i) ? FUERZA_PH_ACTIVO : FUERZA_PH)), paso)
       })
       primerCuadro = false
       ubicarUniones()
 
       organos.actualizar(f)
-      organos.vesicula.material.emissiveIntensity = config.bilis ? 0.45 : 0.02
-      organos.vesicula.material.color.set(config.bilis ? 0x4fd67a : 0x2a3a30)
+      organos.vesicula.material.emissiveIntensity = config.bilis ? 0.15 : 0
+      organos.vesicula.material.color.set(config.bilis ? 0x6f9a3c : 0x4a4a40)
       brillo += ((enDelgado ? 0.5 : 0.05) - brillo) * suavizar(dt, 4)
       organos.materialPancreas.emissiveIntensity = brillo
 

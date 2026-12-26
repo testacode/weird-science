@@ -1,9 +1,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario, FONDO } from '../../escena/escenario'
+import { crearMesada, iluminarEstudio } from '../../escena/estudio'
 import { crearPildoras, type OpcionesPildora } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import { crearAire } from './aire'
@@ -13,9 +12,9 @@ import { ACTIVIDADES, FICO2, type Config, type Derivados, type Estado } from './
 
 /** Lo que tiene que entrar a lo ancho (la maqueta, plinto incluido) y a lo alto, y los px que ocupa el zoom al costado. */
 const ANCHO_MAQUETA = 4.8
-const ALTO_MUNDO = 6.9
+const ALTO_MUNDO = 7.4
 const ANCHO_ZOOM = 250
-const CENTRO = new THREE.Vector3(0, 3.0, 0)
+const CENTRO = new THREE.Vector3(0, 3.2, 0)
 /** Fracción del ciclo que dura la inspiración (la espiración es más larga). */
 const INSPIRACION = 0.4
 
@@ -25,8 +24,9 @@ export function volumenEn(fase: number): number {
 }
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.2, niebla: { cerca: 30, lejos: 60 } })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.12, niebla: { cerca: 30, lejos: 60 }, realista: true })
+  iluminarEstudio(scene, renderer, { luz: 0.85 })
+  crearMesada(scene, { ancho: 8, fondo: 4.4 })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)
@@ -49,31 +49,20 @@ export function crearEscena(contenedor: HTMLElement) {
     alveolo.el.style.right = `${der + 22}px`
   })
 
-  const mesada = new THREE.Mesh(new RoundedBoxGeometry(8, 0.5, 4.4, 4, 0.12), new THREE.MeshStandardMaterial({ color: 0x0f1917, roughness: 0.6, metalness: 0.2 }))
-  mesada.position.set(0, -0.25, 0)
-  const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x0a1413, roughness: 0.9 }))
-  piso.rotation.x = -Math.PI / 2
-  piso.position.y = -0.52
-  const borde = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xc6f35e }))
-  borde.position.set(0, -0.005, 2.2)
-  const luz = new THREE.DirectionalLight(0xffffff, 1.3)
-  luz.position.set(3, 9, 6)
-  const acento = new THREE.PointLight(0x5ec8ff, 22, 20)
-  acento.position.set(-4, 3, 4)
-  scene.add(mesada, borde, piso, luz, acento)
-
   const pulmones = crearPulmones(scene)
-  const aire = crearAire(scene, pulmones.punto)
+  const aire = crearAire(scene, pulmones.mover)
 
   const rotulos = crearPildoras(contenedor, camera)
   const fijo = (texto: string, x: number, y: number, z = 0.5, opciones: OpcionesPildora = {}) => rotulos.crear(texto, { ancla: new THREE.Vector3(x, y, z), origen: 'izquierda', dx: 10, ...opciones })
-  fijo('Tráquea', 0.3, 4.7, 0)
-  fijo('Pulmón', 2.0, 3.6, 0.5)
-  rotulos.crear('Diafragma', { ancla: new THREE.Vector3(0, GEO.base - 0.02, 1.5) })
-  rotulos.crear('Corazón', { ancla: new THREE.Vector3(-0.1, 2.15, 0.5), dy: 26 })
+  fijo('Laringe', 0.4, 5.55, 0.6)
+  fijo('Tráquea', 0.25, 4.7, 0.2)
+  fijo('Pulmón', 1.6, 3.7, 0.3)
+  fijo('Bronquios', -0.5, 3.75, 0.2, { origen: 'derecha', dx: -10 })
+  rotulos.crear('Diafragma', { ancla: new THREE.Vector3(0, GEO.base, 1.5) })
+  rotulos.crear('Corazón', { ancla: new THREE.Vector3(0.35, 2.3, 1.2) })
   // Aire que entra y sale, al costado de la tráquea (a la derecha, lejos del HUD izquierdo).
-  const entra = fijo('', 0.3, GEO.traqueaTope + 0.1, 0, { clase: 'p-aire' })
-  const sale = fijo('', 0.3, GEO.traqueaTope - 0.3, 0, { clase: 'p-aire' })
+  const entra = fijo('', 0.4, GEO.traqueaTope + 0.65, 0.5, { clase: 'p-aire' })
+  const sale = fijo('', 0.4, GEO.traqueaTope + 0.25, 0.5, { clase: 'p-aire' })
 
   let fase = 0
   let volumen = 0

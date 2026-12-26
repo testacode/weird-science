@@ -1,12 +1,19 @@
 import * as THREE from 'three'
 
-/** Maqueta esquemática (1 unidad ≈ 5 cm): el lado derecho de la persona queda a la izquierda de la pantalla, como si te mirara. */
-export const CAMARA_X = 0.95
-export const ATRIO_Y = 2.25
-export const VENTRICULO_Y = 0.62
-/** Altura de las válvulas entre aurícula y ventrículo, y del agujero del tabique. */
-export const VALVULA_Y = 1.64
-export const AGUJERO_Y = 0.75
+/**
+ * El corazón es un modelo real cortado por las cuatro cavidades, a unas 28 unidades por metro; los pulmones, el cuerpo y
+ * los vasos son esquemáticos. El lado derecho de la persona queda a la izquierda de la pantalla, como si te mirara.
+ * El corte cae en z = 0: la mitad de adelante no está.
+ */
+export const CORAZON = { escala: 28, y: 1.55 }
+/** Agujero del tabique: un túnel a lo largo de X. */
+export const AGUJERO = new THREE.Vector3(-0.1, 0.72, -0.12)
+export const VALVULAS = {
+  tricuspide: new THREE.Vector3(-0.69, 1.33, -0.2),
+  mitral: new THREE.Vector3(0.62, 1.48, -0.2),
+  pulmonar: new THREE.Vector3(0.27, 1.59, 1.2),
+  aortica: new THREE.Vector3(0.24, 1.93, 0.72),
+}
 
 /** Cada tramo del camino de la sangre, en el orden en que lo recorre. */
 export type Zona = 'ad' | 'vd' | 'arteriaPulmonar' | 'pulmon' | 'venaPulmonar' | 'ai' | 'vi' | 'aorta' | 'cuerpo' | 'vena'
@@ -28,16 +35,17 @@ function zigzag(desde: THREE.Vector3, hasta: THREE.Vector3, tramos: number, ampl
 }
 
 const PUNTOS: Record<Zona, THREE.Vector3[]> = {
-  ad: [v(-1.6, ATRIO_Y), v(-CAMARA_X, ATRIO_Y), v(-CAMARA_X, 1.95), v(-CAMARA_X, VALVULA_Y)],
-  vd: [v(-CAMARA_X, VALVULA_Y), v(-CAMARA_X, VENTRICULO_Y), v(-0.55, 1.0, 0.25), v(-0.4, 1.35, 0.4)],
-  arteriaPulmonar: [v(-0.4, 1.35, 0.4), v(-0.15, 2.2, 0.75), v(0, 3.2, 0.75), v(-0.5, 3.9, 0.6), v(-1.9, 4.3, 0.1)],
+  // Las venas cavas entran por atrás de la aurícula derecha.
+  ad: [v(-0.45, 2.15, -0.95), v(-0.7, 2.1, -0.3), v(-0.72, 1.75, -0.2), VALVULAS.tricuspide],
+  vd: [VALVULAS.tricuspide, v(-0.72, 0.8, -0.2), v(-0.56, 0.0, -0.2), v(-0.5, 0.45, -0.02), v(-0.36, 0.75, 0.15)],
+  arteriaPulmonar: [v(-0.36, 0.75, 0.15), v(-0.05, 1.2, 0.8), VALVULAS.pulmonar, v(0.2, 2.35, 1.2), v(-0.3, 3.1, 0.95), v(-1.2, 3.75, 0.5), v(-1.9, 4.3, 0.1)],
   pulmon: zigzag(v(-1.9, 4.3, 0.1), v(1.9, 4.3, 0.1), 8, 0.4),
-  venaPulmonar: [v(1.9, 4.3, 0.1), v(1.6, 3.6, 0.1), v(CAMARA_X, 3.0), v(CAMARA_X, 2.55)],
-  ai: [v(CAMARA_X, 2.55), v(CAMARA_X, ATRIO_Y), v(CAMARA_X, 1.95), v(CAMARA_X, VALVULA_Y)],
-  vi: [v(CAMARA_X, VALVULA_Y), v(CAMARA_X, 0.7), v(1.2, 0.55), v(1.55, 0.65)],
-  aorta: [v(1.55, 0.65), v(2.3, 0.65), v(2.8, 0.2), v(2.8, -2.2), v(2.45, -2.9)],
+  venaPulmonar: [v(1.9, 4.3, 0.1), v(2.05, 3.5, -0.3), v(1.7, 2.65, -0.55), v(0.95, 2.2, -0.45)],
+  ai: [v(0.95, 2.2, -0.45), v(0.66, 2.15, -0.25), v(0.6, 1.85, -0.2), VALVULAS.mitral],
+  vi: [VALVULAS.mitral, v(0.5, 0.75, -0.2), v(0.14, -0.1, -0.2), v(0.2, 0.6, -0.05), v(0.3, 1.2, 0.12)],
+  aorta: [v(0.3, 1.2, 0.12), VALVULAS.aortica, v(0.3, 2.65, 0.8), v(1.0, 3.2, 0.45), v(2.1, 2.75, 0.2), v(2.8, 1.5, 0), v(2.85, -1.6, 0), v(2.45, -2.9)],
   cuerpo: zigzag(v(2.45, -2.9), v(-2.45, -2.9), 10, 0.4),
-  vena: [v(-2.45, -2.9), v(-2.8, -2.2), v(-2.8, 1.6), v(-2.7, 2.2), v(-2.2, ATRIO_Y), v(-1.6, ATRIO_Y)],
+  vena: [v(-2.45, -2.9), v(-2.85, -1.6), v(-2.8, 1.0), v(-2.2, 1.95, -0.7), v(-1.2, 2.2, -1.25), v(-0.45, 2.15, -0.95)],
 }
 
 export interface Tramo {

@@ -5,7 +5,7 @@
 
 ## En curso
 
-- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas, fotosíntesis, luna y estaciones. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Los del espacio usan `src/escena/astros.ts` y `oclusion: false`. Sigue: los órganos (piden modelos con licencia libre). Falta medir Alta en una GPU modesta.
+- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas, fotosíntesis, luna, estaciones, respiratorio, circulatorio y digestivo. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Los del espacio usan `src/escena/astros.ts` y `oclusion: false`. Los órganos usan `src/escena/organos.ts` y `src/modelos/` (créditos en `docs/fuentes.md`). Quedan sin migrar célula, ciclo del agua, eco, partículas, sonido y volcanes. Falta medir Alta en una GPU modesta.
 
 ## Backlog
 
@@ -14,7 +14,7 @@
    - Circulatorio, respiratorio, estaciones y luna siguen con su propio `revelar`: los dos primeros guardan una foto del estado al responder (`antes`), que no está en `pred.datos`; estaciones y luna revelan "Sin predicción" al mover la línea de tiempo con la pregunta abierta, y `revisar()` exige una predicción hecha. Migrarlos pide decidir esos dos casos.
    - Sin uso hoy (se agregan cuando un lab los necesite): `segmentado` deshabilitado (volcanes usa `hidden`), deslizador logarítmico (sonido tiene el suyo, que se clava en las notas), `origen` y quitar en `crearPildoras` (volcanes reutiliza pastillas).
    - `cambiar()` + `cargar()` del gráfico dibujan dos veces al cambiar de series (barato; se evitaría con puntos opcionales en `cambiar`).
-3. **Portada:** loop de video por lab (descartado por ahora: los posters alcanzan). Posters más lindos en eco, electrostática y luna (objetos chicos, mucho fondo): encuadre propio para `?captura` o una acción antes de la foto (en eco, gritar). "Energía" está en 12 de 18 labs: el recorrido por tema se diluye; revisar los tags.
+3. **Portada:** loop de video por lab (descartado por ahora: los posters alcanzan). El encuadre de cada poster está en `scripts/posters.json`. "Energía" está en 12 de 18 labs: el recorrido por tema se diluye; revisar los tags.
 4. **Accesibilidad, lo que queda (por lab):**
    - cámara 3D solo con mouse en todos los labs (canvas no enfocable, sin `listenToKeyEvents`); circuito: confirmar que cada acción con click en 3D tenga botón en el HUD;
    - animación 3D sin `prefers-reduced-motion` (propuesta: `sinMovimiento()` en `src/ui/movimiento.ts`) y `enableDamping` en imanes, circulatorio, luna, sonido y célula;

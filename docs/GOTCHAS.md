@@ -56,3 +56,7 @@
 - **`ShaderMaterial` aditivo detrás de un líquido**: con `transparent: true` se corta en seco al entrar al agua. Con `transparent: false` y `AdditiveBlending` queda en la lista de opacos y se ve a través (haz de la lámpara y burbujas de fotosíntesis).
 - **Labs en cm (electrostática)**: pasar la misma `escala` a `crearEscenario`, `iluminarEstudio` y `crearMesada`; si no, la mesada, la oclusión y las sombras salen del tamaño equivocado.
 - **Three.js 0.188 eliminó `GTAOPass`** (y SAO/SSAO): el reemplazo solo anda con `WebGPURenderer`. La copia de la 0.186 está en `src/vendor/gtao/`. Al subir Three.js, mirar el Migration Guide y comparar capturas en Alta y Baja.
+- **Órganos que se mueven (`src/escena/organos.ts`)**: se deforman en CPU (`deformable`) y no en el shader: GTAO y las sombras redibujan con su propio material y verían el órgano quieto. Con unos 50.000 vértices sigue a 60 fps.
+- **Modelo cortado por un plano**: `clippingPlanes` tampoco llega a GTAO y deja el corte hueco. El corazón se cortó antes de exportar, con tapas (`manifold-3d`, `trimByPlane`; las piezas no cerradas se tapan a mano con `ShapeUtils`).
+- **GLB con meshopt**: las posiciones vienen como enteros normalizados; antes de `applyMatrix4` o de deformar hay que pasarlas a `Float32Array` (`cargarPiezas`).
+- **Partículas dentro de varios órganos translúcidos**: cada capa les apaga el color. Van con `transparent: true` y `renderOrder` mayor que el de los órganos.

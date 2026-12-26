@@ -3,9 +3,9 @@ import * as THREE from 'three'
 import { v } from './tubo'
 
 /** Un desplazamiento por tramo del tubo, en el mismo orden que TRAMOS. */
-export const DESP_TRAMO = [v(-1.1, 0.25, 0.2), v(-0.35, 0.2), v(0.95, 0.1, 0.3), v(-0.9, -0.5, 0.2), v(3.0, -0.3, -0.2)]
-export const DESP_HIGADO = v(-0.7, 0.9, 0.1)
-export const DESP_PANCREAS = v(1.2, -0.45, -0.3)
+export const DESP_TRAMO = [v(0, 0.3), v(0, 0.12), v(1.0, 0.75, 0.4), v(-1.5, -0.3, 0.3), v(2.5, -0.35, -0.2)]
+export const DESP_HIGADO = v(-1.3, 0.7, 0.1)
+export const DESP_PANCREAS = v(-0.1, 0.25, 0.7)
 
 /** Los últimos tramos de cada órgano se mezclan con el desplazamiento del siguiente: las partículas cruzan el hueco. */
 const VENTANA = 0.07

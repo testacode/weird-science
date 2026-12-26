@@ -1,4 +1,4 @@
-// pH de cada tramo -> color del vidrio, y la leyenda con la escala.
+// pH de cada tramo -> color del órgano, y la leyenda con la escala.
 import * as THREE from 'three'
 import { h } from '../../ui/dom'
 
@@ -19,14 +19,14 @@ export function colorPh(ph: number, destino = new THREE.Color()): THREE.Color {
 
 const porcentaje = (ph: number) => `${((ph - PH_MIN) / (PH_MAX - PH_MIN)) * 100}%`
 
-/** Escala de pH como leyenda del vidrio, marcada como info avanzada. `set` mueve el indicador al pH actual. */
+/** Escala de pH como leyenda de los órganos, marcada como info avanzada. `set` mueve el indicador al pH actual. */
 export function leyendaPh() {
   const barra = h('div', { class: 'ph-barra' })
   barra.style.background = `linear-gradient(90deg, ${PARADAS.map(([p, hex]) => `${hex} ${porcentaje(p)}`).join(', ')})`
   const marca = h('i', { class: 'ph-marca' })
   barra.append(marca)
   const el = h('div', { class: 'panel ph-leyenda avanzado' },
-    h('span', { class: 'etiqueta' }, 'Escala de pH · color del vidrio'),
+    h('span', { class: 'etiqueta' }, 'Escala de pH · color de cada órgano'),
     barra,
     h('div', { class: 'ph-ticks' }, h('span', {}, '1 ácido'), h('span', {}, '7 neutro'), h('span', {}, '9 básico')),
   )

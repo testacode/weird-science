@@ -343,3 +343,11 @@ De la NASA (uso libre con crédito), reducidas:
 
 - `luna-color` y `luna-normal`: CGI Moon Kit, NASA's Scientific Visualization Studio, con datos de LRO (cámara LROC y altímetro LOLA). El relieve sale de la altimetría `ldem_16`, con las pendientes ×2 — https://svs.gsfc.nasa.gov/4720
 - `tierra-color` y `tierra-rugosidad`: Blue Marble Next Generation con topografía y batimetría, abril de 2004 (Reto Stöckli, NASA Earth Observatory). La rugosidad (mar liso, tierra mate) sale de la versión de julio — https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
+
+## Modelos anatómicos
+
+En `src/modelos/`, simplificados, sin normales y comprimidos con meshopt (consultado el 2026-12-26). El material de tejido es propio.
+
+- Human Reference Atlas, 3D Reference Object Library (HuBMAP / NIH), cuerpo masculino, licencia CC BY 4.0 — https://hubmapconsortium.github.io/ccf/pages/ccf-3d-reference-library.html. De ahí salen el corazón, los pulmones, los bronquios, la tráquea, la laringe, el hígado, el páncreas, los intestinos y la boca. `corazon-corte.glb` es el mismo corazón, girado y cortado por el plano de las cuatro cavidades.
+- BodyParts3D 4.0, © The Database Center for Life Science, licencia CC Attribution 4.0 International — https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html. Piezas FJ2563 (esófago), FJ2564 (estómago), FJ2817 (vesícula), FJ3079 y FJ3080 (conductos), corridas para encajar en el otro cuerpo. El esófago está acortado al 40 % por encima del estómago y la boca baja lo mismo.
+- `digestivo/recorridos.json` y `respiratorio/bronquios.json`: centro de los intestinos y ramas de los bronquios, calculados sobre esos modelos (en metros).
