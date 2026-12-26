@@ -1,3 +1,4 @@
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorAvanzado } from '../../ui/avanzado'
 import { fila, grupo, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
@@ -82,6 +83,7 @@ export function crearControles(inicial: Config, m: Manejadores) {
     botonOir,
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
   )
 
   return {

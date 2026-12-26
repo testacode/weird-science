@@ -1,5 +1,6 @@
 // Consola de controles (arriba a la derecha). Devuelve los `set` de cada control para que
 // el teclado y la lógica del lab mantengan la botonera sincronizada.
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorAvanzado } from '../../ui/avanzado'
 import { interruptorPreguntas } from '../../ui/prediccion'
 import { grupo, interruptor, modal, segmentado } from '../../ui/componentes'
@@ -70,6 +71,7 @@ export function crearControles(ent: Entorno, velocidad: number, a: Acciones) {
     grupo('Romper el sistema', h('div', { class: 'grupo' }, selectiva.el, pared.el)),
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
     h('button', { class: 'boton boton-atajos', type: 'button', onclick: abrirAtajos }, '⌨ Atajos de teclado (H)'),
   )
 

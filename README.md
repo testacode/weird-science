@@ -8,12 +8,14 @@ Laboratorios 3D interactivos de ciencias naturales. Cada lab es un modelo que fu
 
 | Eje NAP | Labs |
 |---|---|
-| Seres vivos | Sistema digestivo · Fotosíntesis · Sistema respiratorio |
+| Seres vivos | Sistema digestivo · Fotosíntesis · Sistema respiratorio · Sistema circulatorio · La célula y la ósmosis |
 | Materiales y sus cambios | Estados de la materia · Mezclas y separación |
-| Fenómenos del mundo físico | Circuito eléctrico · Flotación |
-| La Tierra, el universo y sus cambios | Fases de la Luna · Ciclo del agua · Estaciones del año |
+| Fenómenos del mundo físico | Circuito eléctrico · Flotación · Imanes · Luz · El sonido · El eco · Electrostática |
+| La Tierra, el universo y sus cambios | Fases de la Luna · Ciclo del agua · Las estaciones · Volcanes y placas |
 
 Cada lab tiene un modelo que calcula de verdad, una predicción para hacer antes de correrlo, un filtro de "Info avanzada" y una sección "Qué es real y qué no". Historia del proyecto en `docs/HISTORICO.md`; pendientes en `docs/STATUS.md`.
+
+Las maquetas son realistas (iluminación de estudio, sombras y materiales físicos), con dos calidades gráficas: Alta y Baja. Cómo están hechas: `docs/render-realista.md`.
 
 ## Desarrollo
 

@@ -5,7 +5,7 @@
 
 ## En curso
 
-- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas, fotosíntesis, luna, estaciones, respiratorio, circulatorio, digestivo, volcanes y ciclo del agua. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Los del espacio usan `src/escena/astros.ts` y `oclusion: false`. Los órganos usan `src/escena/organos.ts` y `src/modelos/` (créditos en `docs/fuentes.md`). Los de la Tierra usan `src/escena/naturaleza.ts` (roca, agua, magma) y `bocanadas.ts` (humo y nubes). Quedan sin migrar célula, eco, partículas y sonido. Falta medir Alta en una GPU modesta.
+- Nada en curso.
 
 ## Backlog
 
@@ -27,10 +27,15 @@
    - estaciones: con 633 px de alto la tarjeta "Desde tu ciudad" tapa la Tierra en diciembre; `encuadrarEntreHuds` no sabe de tarjetas flotantes, y `.hud-inset`/`.hud-linea` siguen con 410/360 fijos (falta `--hud-izq`/`--hud-der` en el kit);
    - luz e imanes: con el corte sorteado, cada corte sigue inclinado a un lado (luz: 70 % → 95 % "menos"; imanes: mitad/cuarto → 88 % "menos"), por el rango físico del modelo;
    - `metrica()` no reajusta el tamaño al cambiar el ancho de la ventana;
-   - archivos de más de 200 líneas: `electrostatica/escena.ts` y `main.ts`, `fotosintesis/main.ts`, `luna/main.ts`, `circuito/escena.ts`, `particulas/main.ts`, `flotacion/model.ts`, `ciclo-agua/main.ts`.
+   - eco, en el sonar: el relato en reposo dice "Apretá ¡Gritar!" y el botón dice "¡Ping!"; con el acantilado dice "hasta la acantilado";
+   - archivos de más de 200 líneas que más crecieron: `electrostatica/escena.ts` y `main.ts`, `mezclas/particulas.ts`, `luz/model.ts`, `estaciones/main.ts`, `imanes/model.ts`.
+
+6. **Render realista:** medir Alta en una GPU modesta; volcanes tiene un cuadro de ~400 ms al cargar (sospecha sin confirmar: shaders que se recompilan al llegar el HDRI).
 
 ## Hecho reciente
 
+- 2026-12-26 — Los 18 labs con maqueta realista, selector de calidad Alta/Baja y portada nueva con el experimento en acción. Kit en `src/escena/`, guía en `docs/render-realista.md`, relato en `HISTORICO.md`.
+- 2026-12-26 — Analytics con PostHog, anónimo y sin cookies (ver `CLAUDE.md`).
 - 2026-10-17 — Accesibilidad del kit (`feat/a11y`): atajos que siguen con un slider enfocado (y Espacio no pisa checkbox/radio), ARIA en grupos, deslizador (`aria-valuetext`), modal, predicción (región `aria-live` vía `anunciar()`/`silenciar()` en `src/ui/anunciar.ts`) y maqueta 3D (`role=img`), `:focus-visible` en links y `summary`, `prefers-reduced-motion` global en `kit.css`, pastillas a ~4,7:1. Contraste del kit ya cumplía AA. Con code review.
 - 2026-10-17 — Detalles (`feat/bugs`): etiqueta de la Tierra (estaciones), inclinación con pregunta abierta deja correr el año, franja negra (sonido), luna y digestivo usan `encuadrarEntreHuds`, superíndice en volcanes, cortes sorteados lejos del resultado (luz e imanes), célula esquiva la franja de ±3 % de la rotura (lado al azar, solo con preguntas activas) y revela al 5 % del recorrido ("se asienta en"); reveal máximo 38 s. Con code review (el primer arreglo de luz delataba la respuesta).
 - 2026-10-17 — Dominio propio: https://weird-science.xmontc.xyz (CNAME DNS-only en Cloudflare → Vercel; `.vercel.app` sigue andando). README, "About" del repo y el CV (`resume`) apuntan ahí.

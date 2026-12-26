@@ -2,10 +2,13 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { conSombra, crearMesada, iluminarEstudio } from '../../escena/estudio'
+import { correr } from '../../escena/naturaleza'
 import { crearPildoras } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import { nivelEco, recorrido, ruido, superficie, tiempoEco, tiempoFinal, type Config, type Estado, type SuperficieId } from './model'
-import { Y_MAR, crearMuros, crearMar, crearBarco, crearPersona } from './piezas'
+import { crearMuros } from './muros'
+import { Y_FONDO, Y_MAR, crearBarco, crearMar, crearPersona, crearSuelo } from './piezas'
 
 /** Largo de la maqueta entre la fuente y la superficie, en unidades de la escena (el sonar es vertical y más corto). */
 const LARGO = { aire: 10, agua: 6 } as const
@@ -13,11 +16,14 @@ const LARGO = { aire: 10, agua: 6 } as const
 const MARCO = { aire: { ancho: 13.4, alto: 7, y: 1.1 }, agua: { ancho: 9, alto: 9, y: 0.4 } } as const
 /** El frente se ve hasta 2,4 veces la distancia a la superficie (2 = vuelve a la fuente). */
 const R_MAX = 2.4
+/** La maqueta es más grande que la del resto de los labs. */
+const ESCALA = 1.4
 const COLOR_GRITO = 0xffc857
 const COLOR_ECO = 0xff5fa2
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.22, niebla: { cerca: 30, lejos: 70 } })
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.22, niebla: { cerca: 30, lejos: 70 }, realista: true, escala: ESCALA })
+  iluminarEstudio(scene, renderer, { luz: 0.8, escala: ESCALA, alcance: 9 })
   renderer.localClippingEnabled = true
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.enableDamping = true
@@ -42,17 +48,12 @@ export function crearEscena(contenedor: HTMLElement) {
     encuadrar()
   })
 
-  // --- Luces ---
-  scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x14201d, 1.1))
-  const sol = new THREE.DirectionalLight(0xffffff, 1.5)
-  sol.position.set(-4, 9, 10)
-  scene.add(sol)
-
-  // --- Piso (aire) y mar (agua) ---
-  const piso = new THREE.Mesh(new THREE.BoxGeometry(22, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0x15261f, roughness: 0.9 }))
-  piso.position.y = -1.4
-  const mar = crearMar(Y_MAR)
-  scene.add(piso, mar.grupo)
+  // --- La mesada, con la maqueta del campo (aire) o la pecera del mar (agua) encima ---
+  const mesa = new THREE.Group()
+  crearMesada(mesa, { ancho: 16, fondo: 8.6, escala: ESCALA })
+  const piso = crearSuelo()
+  const mar = crearMar()
+  scene.add(mesa, conSombra(piso), conSombra(mar.grupo))
 
   // --- El eje del sonido: la fuente en el origen y la superficie a LARGO. En el sonar, el eje apunta hacia abajo. ---
   const eje = new THREE.Group()
@@ -60,9 +61,9 @@ export function crearEscena(contenedor: HTMLElement) {
   const persona = crearPersona()
   const barco = crearBarco()
   const muros = crearMuros()
-  eje.add(persona, barco, muros.grupo)
+  eje.add(conSombra(persona), conSombra(barco), conSombra(muros.grupo))
 
-  const guia = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x93a8a0, transparent: true, opacity: 0.6 }))
+  const guia = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xdfe8e2, transparent: true, opacity: 0.7 }))
   eje.add(guia)
 
   // Anillos del frente de onda: el que sale (centro en la fuente) y el reflejado (centro en la imagen de la fuente, detrás de la superficie).
@@ -94,6 +95,8 @@ export function crearEscena(contenedor: HTMLElement) {
   /** Largo dibujado (cambia suave cuando cambia la distancia). */
   let largo: number = LARGO.aire
   let largoDibujado = -1
+  let precargada = false
+  let anterior = performance.now()
 
   function cambiarEscenario(c: Config) {
     const s = superficie(c.superficie)
@@ -105,6 +108,7 @@ export function crearEscena(contenedor: HTMLElement) {
     persona.visible = aire
     barco.visible = !aire
     piso.visible = aire
+    mesa.position.y = aire ? -1.6 : Y_FONDO - 0.1
     mar.grupo.visible = !aire
     muros.mostrar(c.superficie)
     largoDibujado = -1
@@ -117,8 +121,20 @@ export function crearEscena(contenedor: HTMLElement) {
   return {
     /** `distanciaVisible`: en el modo medir la distancia queda escondida. */
     dibujar(c: Config, e: Estado, distanciaVisible: boolean) {
+      if (!precargada && scene.environment) {
+        // Un cuadro con todo a la vista, ya con la luz del estudio: compila los shaders ahora y no al elegir el mar.
+        precargada = true
+        for (const o of [persona, barco, piso, mar.grupo]) o.visible = true
+        muros.mostrar(null)
+        render()
+        escenarioActual = null
+      }
       if (c.superficie !== escenarioActual) cambiarEscenario(c)
       const aire = medio === 'aire'
+      // El agua se mueve siempre, también con el reloj del sonido quieto.
+      const ahora = performance.now()
+      correr(Math.min((ahora - anterior) / 1000, 0.1))
+      anterior = ahora
       // La superficie se ve más lejos cuanto mayor es la distancia (entre 30 % y 100 % del largo); en el modo medir no delata el valor.
       const { min, max } = superficie(c.superficie).distancia
       const objetivo = LARGO[medio] * (distanciaVisible ? 0.3 + (0.7 * (c.distancia - min)) / (max - min) : 1)

@@ -3,7 +3,7 @@
 - **TypeScript 7 vs typescript-eslint** (2026-09): `typescript@latest` es 7.x, pero typescript-eslint 8.71 pide `typescript <6.1` (sigue igual en 8.77, 2026-12; seguimiento en typescript-eslint#13457). El repo fija `typescript ~6.0.3`. No subir a 7 hasta que typescript-eslint lo soporte.
 - **Vite 8**: `build.rollupOptions` quedó deprecado; las páginas del multi-page van en el `input` de nivel superior. `vite.config.ts` lo arma solo con cada `labs/<slug>/index.html`, y el catálogo sale de `src/labs/*/meta.ts` (`import.meta.glob`): un lab nuevo no toca archivos compartidos.
 - **`import.meta.dirname` en `vite.config.ts`** necesita `@types/node` y `"node"` en `types` del tsconfig.
-- **Postprocesado**: `OutputPass` va último, porque aplica el tone mapping y el espacio de color. Las partículas usan `MeshBasicMaterial({ toneMapped: false })` para que el bloom las haga brillar.
+- **Postprocesado**: `OutputPass` va último, porque aplica el tone mapping y el espacio de color. Para que algo brille con el bloom, `MeshBasicMaterial({ toneMapped: false })` o `emissive`; las partículas que no emiten luz usan materiales físicos.
 - **Click en objetos 3D vs arrastrar la cámara**: el raycast solo cuenta como click si el puntero se movió menos de 5 px entre `pointerdown` y `pointerup`.
 - **Verificación**: si el Chrome CDP personal (9222) está caído, `agent-browser --session <nombre>` levanta su propio Chromium headless, que renderiza WebGL sin problemas.
 - **HUD derecho (desde la ola 1)**: `.hud-der` es una columna sin fondo; la consola va adentro como `.panel.consola` y debajo la tarjeta de predicción. Un lab que arme `hud hud-der panel` como antes queda con doble panel.
@@ -11,15 +11,14 @@
 - **`[hidden]` vs clases con `display`**: una clase que setea `display` (`.panel`, `.fila`, `.grupo`…) le gana al `display: none` del atributo `hidden`. Resuelto en `kit.css` con `[hidden] { display: none !important }`: no hacen falta reglas `X[hidden]` por lab.
 - **Worktrees dentro del repo**: eslint y vitest escanean `.worktrees/` si no se excluyen, y el check de `main` termina corriendo el código a medio hacer de otros agentes. Excluidos en `eslint.config.js` y en el script `test`.
 - **`PointLight` con `visible = false`** la saca de la escena y recompila los shaders (tirón). Para apagar una luz, bajar la intensidad a 0.
-- **Niebla del escenario** (`scene.fog` empieza en 16): con la cámara más lejos, la maqueta se apaga. El lab puede ajustar `scene.fog` localmente.
-- **Vidrio con `transmission` + partículas adentro**: la transmisión las desenfoca y una red se vuelve una mancha. Para recipientes con partículas, mejor `MeshPhysicalMaterial` transparente (opacity ~0,1, `depthWrite: false`).
+- **Niebla del escenario** (empieza en 16): con la cámara más lejos, la maqueta se apaga. Se corre con la opción `niebla` de `crearEscenario`.
+- **Vidrio con `transmission` + partículas adentro**: la transmisión las desenfoca y una red se vuelve una mancha. Para recipientes con partículas, `vidrioFino` de `src/escena/materiales.ts`.
 - **Encuadre con HUDs de distinto ancho**: `camera.setViewOffset(w, h, -(izq - der) / 2, 0, w, h)` centra la maqueta en el hueco libre; reaplicar en cada resize.
 - **Transmission no ve otros objetos con transmission**: agua dentro de un vaso, ambos con `transmission`, hace desaparecer el agua. Uno de los dos va con `transparent` + `depthWrite: false`.
 - **`PointLight(color, intensidad, 0, 2)`** ya decae con el inverso del cuadrado: no escalar la intensidad a mano según la distancia.
 - **Sombras de eclipse en el lab de la Luna**: con la escala didáctica, un shadow map haría eclipse todos los meses (justo la idea errónea que el lab desmiente). La sombra se calcula con ángulos reales en el shader de la Luna.
 - **`layers` de three.js no se heredan a los hijos**: para ocultar un grupo en un render secundario hay que hacer `traverse`.
 - **`agent-browser press <tecla>` (0.27.0)** dispara miles de `keydown` por una sola tecla y puede colgar la página. Para probar atajos: `eval` con `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))`. Si el CLI se cuelga: matar el pid de `~/.agent-browser/<sesión>.pid`.
-- **`eval` de agent-browser comparte el scope global**: un `const` repetido entre llamadas falla con "already declared"; envolver en `(() => { ... })()`.
 - **Tinte de vidrio con `transmission: 1`**: casi no muestra el `color`; el tinte necesita `emissive` del mismo color, compensando la luminancia (rojo y azul piden más intensidad que el verde).
 - **Inset circular** (zoom del digestivo, vista desde la Tierra): un segundo `WebGLRenderer` en su propio canvas con `border-radius: 50%` es más simple que scissor sobre el `EffectComposer`.
 - **HUD con scroll y `backdrop-filter`**: `mask-image`, `filter` u `opacity` en `.hud-*` rompen el vidrio esmerilado de los paneles; la pista "más ↓" es un `::after` sticky.
@@ -32,7 +31,6 @@
 - **`agent-browser eval` comparte el scope de la página**: un `const` declarado en un eval sigue vivo en el siguiente y se rompe con "Identifier has already been declared". Envolver el código en `(() => { … })()`.
 - **`agent-browser wait <ms>` largo se puede colgar** (vimos `wait 30000` trabado sin fin) y, si el Bash pasa a segundo plano, el script sigue manejando la tab en paralelo con el siguiente. Para esperar un estado, mejor un `eval` que devuelve una `Promise` y sondea el DOM con tope (≤ 20 s), repetido si hace falta. Al cortar una prueba, `TaskStop` de la tarea completa, no solo `kill` de un paso.
 - **Sesiones de agent-browser entre agentes en paralelo**: la sesión `luz` apareció navegando el lab de célula; y un agente corrió `pkill -f agent-browser` sin filtrar y pudo matar navegadores de otros agentes. Regla: cada agente con `--session <slug>`, verificar `location.href` antes de leer, y nunca `pkill` sin filtrar por sesión.
-- **`agent-browser press <tecla>`** deja la tecla apretada (cientos de keydown) o cuelga la sesión. Para atajos, `eval` con `dispatchEvent(new KeyboardEvent('keydown', { key }))`.
 - **Fuentes bloqueadas en headless** (PubMed 403, OUP, cdnsciencepub con Cloudflare): la API REST de Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=…&resultType=core&format=json`) devuelve los abstracts completos.
 - **Worktrees con `node_modules` enlazado**: Vite avisa "outside of Vite serving allow list" y las fuentes de `@fontsource` no cargan en el worktree. En `main` no pasa; no afecta al merge.
 - **Preguntas que siempre dan la misma respuesta**: el patrón más repetido en los reviews de la ola 5. Si con el modelo la respuesta no puede variar, dejarla honesta (constante, con la lección en el texto) y mezclar el orden de las opciones; nunca una cuenta que finge decidir.
@@ -60,7 +58,12 @@
 - **Modelo cortado por un plano**: `clippingPlanes` tampoco llega a GTAO y deja el corte hueco. El corazón se cortó antes de exportar, con tapas (`manifold-3d`, `trimByPlane`; las piezas no cerradas se tapan a mano con `ShapeUtils`).
 - **GLB con meshopt**: las posiciones vienen como enteros normalizados; antes de `applyMatrix4` o de deformar hay que pasarlas a `Float32Array` (`cargarPiezas`).
 - **Partículas dentro de varios órganos translúcidos**: cada capa les apaga el color. Van con `transparent: true` y `renderOrder` mayor que el de los órganos.
-
-## Hojas y pasto de un solo plano se ven negros de atrás
-
-Con `DoubleSide`, Three.js da vuelta la normal en las caras de atrás. Si las hojas llevan la normal de la copa (para que la luz la modele como un volumen), la mitad queda a oscuras. `verdor()` en `src/labs/ciclo-agua/plantas.ts` anula ese giro cambiando `gl_FrontFacing` en el chunk `normal_fragment_begin`.
+- **Hojas y pasto de un solo plano se ven negros de atrás**: con `DoubleSide`, Three.js da vuelta la normal en las caras de atrás. Si las hojas llevan la normal de la copa, la mitad queda a oscuras. `verdor()` (`src/labs/ciclo-agua/plantas.ts`) anula ese giro en el chunk `normal_fragment_begin`.
+- **`LatheGeometry` con el perfil al revés sale negra**: el perfil va de abajo hacia arriba por el lado de afuera. Al revés, las normales miran para adentro (pasó con la tapa de estados de la materia).
+- **Tirón al mostrar algo por primera vez**: sus shaders se compilan en ese momento (600 ms al elegir el mar en eco). Se evita dibujando un cuadro con todo visible cuando `scene.environment` ya cargó; antes no sirve, porque el HDRI obliga a recompilar (`precargada` en `src/labs/eco/escena.ts`).
+- **`computeBoundingSphere(): Computed radius is NaN`**: al deformar una geometría, un 0 que por redondeo queda apenas negativo rompe `Math.sqrt` o una potencia con decimales. Acotar con `Math.max(0, …)` (casco del barco de eco).
+- **Bloque que se corta al ras del piso**: en vez de `clippingPlanes`, que GTAO ignora, mover los vértices de la base (`apoyar` en `src/labs/eco/muros.ts`).
+- **Relieve de `roca` y `tejido` sobre caras planas**: con `relieve` alto y `fibras` estiradas aparece una trama como de madera aglomerada. En caras grandes, `relieve` de ~0,01.
+- **Agua vista de lejos con olas altas** (`aguaViva`): el reflejo se parte en manchas blancas. Bajar `marejada` (~0,012) y subir la rugosidad (~0,3).
+- **Captura headless del circuito a escala 2**: se cuelga; el lab anda bien. Su portada usa `"escala": 1.5` en `scripts/posters.json`.
+- **PostHog en los worktrees**: sin las variables de `.env.local`, dev loguea un error en cada página. Es el aviso esperado, no una falla del lab.

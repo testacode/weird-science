@@ -30,7 +30,7 @@ Acordado el 2026-09-30. El objetivo es que varios agentes trabajen a la vez sin 
 
 ## Receta de un lab (ola 2)
 1. `model.ts`: simulación pura, sin Three.js.
-2. `escena.ts`: maqueta 3D sobre la mesada, con `crearEscenario` de `src/escena/`.
+2. `escena.ts`: maqueta 3D sobre la mesada, con `crearEscenario` de `src/escena/` y los pasos de `docs/render-realista.md`.
 3. `contenido.ts`: gancho, relato en vivo por estado, "¿Cómo funciona?" con "Qué es real y qué no". Usa el filtro de info avanzada.
 4. `main.ts`: HUD con métricas, consola de controles y predicción.
 5. `meta.ts`: título, eje, NAP, tags de recorrido, `listo: true` solo cuando está terminado.

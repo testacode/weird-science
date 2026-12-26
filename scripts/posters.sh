@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Posters de la portada: abre cada lab con ?captura (solo la escena 3D) en un Chromium headless propio,
 # espera a que la escena se asiente, saca una captura y la guarda en src/posters/<slug>.webp (la portada la importa).
-# El encuadre de cada lab está en posters.json, en px de una ventana de 1600x900: `recorte` [x, y, ancho] en 16:9, `boton` que
-# se aprieta antes, `girar` [x, y] la cámara, `espera` en ms antes de la foto y `escala` de la captura (2; el circuito a 2 cuelga la captura headless).
+# El encuadre de cada lab está en posters.json, en px de una ventana de 1600x900: `recorte` [x, y, ancho] en 16:9, `boton` (uno o
+# varios) que se aprieta antes, `girar` [x, y] la cámara, `espera` en ms antes de la foto y `escala` de la captura (2; el circuito a 2 cuelga la captura headless).
 # Uso: con un dev server corriendo, `scripts/posters.sh [url-base] [slug...]` (default http://localhost:5173, todos los labs).
 set -euo pipefail
 
@@ -38,7 +38,7 @@ for slug in "${SLUGS[@]}"; do
       const botones = () => [...document.querySelectorAll("button")]
       const saltar = () => botones().find((b) => b.textContent.startsWith("Saltar"))?.click()
       saltar()
-      if (boton) { botones().find((b) => b.textContent.includes(boton)).click(); saltar() }
+      for (const texto of [boton ?? []].flat()) { botones().find((b) => b.textContent.includes(texto)).click(); saltar() }
       if (girar) {
         const c = document.querySelector(".lab > canvas")
         c.setPointerCapture = c.releasePointerCapture = () => {}

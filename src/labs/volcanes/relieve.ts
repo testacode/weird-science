@@ -1,20 +1,12 @@
 // La superficie de cada borde: cordillera con nieve, fondo del mar o llanura cortada por la falla. Es decorativa.
 import * as THREE from 'three'
 import { roca } from '../../escena/naturaleza'
+import { ruido } from '../../escena/ruido'
 import { D, FONDO_MAR, TOPE, W, XT } from './geometria'
 import type { Borde } from './model'
 
 const suave = THREE.MathUtils.smoothstep
 
-function azar(i: number, j: number) {
-  const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453
-  return n - Math.floor(n)
-}
-function ruido(x: number, z: number) {
-  const [i, j] = [Math.floor(x), Math.floor(z)]
-  const [u, v] = [suave(x - i, 0, 1), suave(z - j, 0, 1)]
-  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(azar(i, j), azar(i + 1, j), u), THREE.MathUtils.lerp(azar(i, j + 1), azar(i + 1, j + 1), u), v)
-}
 /** Cumbres con filo: ruido doblado sobre sí mismo, en octavas (0 a 1). */
 function crestas(x: number, z: number) {
   let suma = 0

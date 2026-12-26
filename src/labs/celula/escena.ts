@@ -1,15 +1,16 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { conSombra, crearMesada, iluminarEstudio } from '../../escena/estudio'
+import { correr } from '../../escena/naturaleza'
 import { crearPildoras } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import { VASO } from './cuerpo'
 import { crearGlobulo } from './globulo'
 import { CELULAS, relativa, type Entorno, type Lectura } from './model'
 import { crearParticulas } from './particulas'
+import { crearMesaDeLuz, crearVaso } from './vaso'
 import { crearVegetal } from './vegetal'
 
 /** Partículas de maqueta por unidad de concentración / de volumen de agua / de soluto que entró. */
@@ -24,8 +25,8 @@ const ANCHO_MAQUETA = 5.2
 const ALTO_MAQUETA = 4.6
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.06, niebla: { cerca: 20, lejos: 45 } })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.06, niebla: { cerca: 20, lejos: 45 }, realista: true })
+  iluminarEstudio(scene, renderer, { luz: 0.8, alcance: 4 })
   const centro = new THREE.Vector3(0, VASO.centroY, 0)
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(centro)
@@ -42,38 +43,9 @@ export function crearEscena(contenedor: HTMLElement) {
     controles.maxDistance = distancia * 1.4
   })
 
-  // --- Mesada y vaso ---
-  const mesada = new THREE.Mesh(new RoundedBoxGeometry(6.4, 0.4, 4.2, 4, 0.12), new THREE.MeshStandardMaterial({ color: 0x17221f, roughness: 0.55, metalness: 0.3 }))
-  mesada.position.y = -0.2
-  const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x0a1413, roughness: 0.9 }))
-  piso.rotation.x = -Math.PI / 2
-  piso.position.y = -0.42
-  const vidrio = new THREE.MeshPhysicalMaterial({ color: 0xcfeee6, roughness: 0.05, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
-  const alto = VASO.tope - VASO.base
-  const pared = new THREE.Mesh(new THREE.CylinderGeometry(VASO.radio, VASO.radio, alto, 64, 1, true), vidrio)
-  pared.position.y = VASO.base + alto / 2
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(VASO.radio, VASO.radio, 0.1, 64), vidrio)
-  base.position.y = VASO.base
-  const borde = new THREE.Mesh(new THREE.TorusGeometry(VASO.radio, 0.03, 8, 64), new THREE.MeshStandardMaterial({ color: 0xcfeee6, roughness: 0.2, transparent: true, opacity: 0.6 }))
-  borde.rotation.x = Math.PI / 2
-  borde.position.y = VASO.tope
-  const alturaLiquido = VASO.liquido - VASO.base
-  const colorLiquido = new THREE.Color(0x2c8fb0)
-  const liquido = new THREE.Mesh(
-    new THREE.CylinderGeometry(VASO.radio - 0.03, VASO.radio - 0.03, alturaLiquido, 64),
-    new THREE.MeshPhysicalMaterial({ color: colorLiquido, roughness: 0.1, transparent: true, opacity: 0.16, depthWrite: false }),
-  )
-  liquido.position.y = VASO.base + alturaLiquido / 2
-  liquido.renderOrder = 1
-  scene.add(mesada, piso, pared, base, borde, liquido)
-
-  const luz = new THREE.DirectionalLight(0xffffff, 1.1)
-  luz.position.set(4, 9, 7)
-  const ambar = new THREE.PointLight(0xffc857, 30, 24)
-  ambar.position.set(-6, 3, 4)
-  const cielo = new THREE.PointLight(0x5ec8ff, 30, 24)
-  cielo.position.set(6, 1, 4)
-  scene.add(luz, ambar, cielo)
+  crearMesada(scene, { ancho: 8.4, fondo: 5.4 })
+  const vaso = crearVaso()
+  scene.add(conSombra(crearMesaDeLuz()), vaso.grupo)
 
   // --- Célula y partículas (en un grupo centrado en la célula) ---
   const mundo = new THREE.Group()
@@ -93,7 +65,6 @@ export function crearEscena(contenedor: HTMLElement) {
   let rojo = 0
   // La malla del glóbulo se rehace solo si cambió el volumen o la rotura.
   let ultimo = { v: NaN, rota: false }
-  const colorRojo = new THREE.Color(0xd9363e)
   const cuerpoActual = (ent: Entorno) => (ent.celula === 'globulo' ? globulo.cuerpo : vegetal.cuerpo)
 
   return {
@@ -122,7 +93,8 @@ export function crearEscena(contenedor: HTMLElement) {
       })
       // La hemoglobina que se escapa tiñe el líquido.
       rojo += ((l.rota && ent.celula === 'globulo' ? 1 : 0) - rojo) * Math.min(1, dt * 0.6)
-      ;(liquido.material as THREE.MeshPhysicalMaterial).color.copy(colorLiquido).lerp(colorRojo, rojo * 0.7)
+      vaso.tenir(rojo)
+      correr(dt)
 
       pVaso.texto(`Solución · ${numero(ent.pct, 2)} % de sal`)
       pCelula.texto(l.rota ? `${celula.nombre} · estalló` : `${celula.nombre} · ${numero(l.v, 2)}×`)

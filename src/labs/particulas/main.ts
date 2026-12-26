@@ -1,3 +1,4 @@
+import { selectorCalidad } from '../../ui/calidad'
 import '../../ui/kit.css'
 import './estilos.css'
 import { interruptorAvanzado } from '../../ui/avanzado'
@@ -168,6 +169,7 @@ lab.append(
       grupo('Romper el sistema', h('div', { class: 'grupo' }, interruptorConfig('Tapa de olla a presión', 'tapa'), interruptorConfig('Calor latente', 'latente'))),
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

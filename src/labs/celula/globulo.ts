@@ -1,10 +1,12 @@
 // Glóbulo rojo: disco bicóncavo que se redondea al hincharse (esfera de 150 fL), se arruga al achicarse y se rompe.
 import * as THREE from 'three'
+import { tejido } from '../../escena/organos'
 import { V_ROTURA } from './constantes'
 import type { Cuerpo } from './cuerpo'
 
-const NU = 56
-const NV = 44
+const NU = 96
+const NV = 72
+const OPACIDAD = 0.5
 /** Radio del disco normal (unidades de la maqueta). */
 const RADIO = 1.0
 
@@ -41,9 +43,7 @@ export function crearGlobulo() {
     }
   geo.setIndex(indices)
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  const material = new THREE.MeshPhysicalMaterial({
-    color: 0xd9363e, emissive: 0x4a0a10, roughness: 0.35, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false,
-  })
+  const material = tejido({ color: 0xc4232b, mancha: 0x8e1219, grano: 4, relieve: 0.012, roughness: 0.38, emissive: 0x3a0508, opacity: OPACIDAD, canto: 0.95 })
   const malla = new THREE.Mesh(geo, material)
   malla.renderOrder = 2
   const grupo = new THREE.Group()
@@ -65,7 +65,7 @@ export function crearGlobulo() {
   function actualizar(v: number, rota: boolean) {
     m = THREE.MathUtils.clamp((v - 1) / (V_ROTURA - 1), 0, 1)
     escala = RADIO * Math.cbrt((Math.min(v, V_ROTURA) * VOLUMEN_DISCO) / volumenPerfil(m))
-    const pinchos = suave(0.97, 0.72, v) * 0.3
+    const pinchos = suave(0.97, 0.72, v) * 0.17
     for (let j = 0; j <= NV; j++) {
       const fi = (j / NV) * Math.PI
       const rho = Math.sin(fi)
@@ -76,7 +76,7 @@ export function crearGlobulo() {
         let zz = rho * Math.sin(th)
         let y = z
         const largo = Math.hypot(x, y, zz) || 1
-        const g = Math.max(0, Math.sin(7 * (x / largo)) * Math.sin(7 * (y / largo) + 1) * Math.sin(7 * (zz / largo) + 2))
+        const g = Math.max(0, Math.sin(11 * (x / largo)) * Math.sin(11 * (y / largo) + 1) * Math.sin(11 * (zz / largo) + 2))
         const k = escala * (1 + pinchos * Math.sqrt(g) * 2)
         x *= k
         y *= k
@@ -87,8 +87,8 @@ export function crearGlobulo() {
     geo.attributes.position.needsUpdate = true
     geo.computeVertexNormals()
     geo.computeBoundingSphere()
-    material.opacity = rota ? 0.14 : 0.6
-    material.color.set(rota ? 0xe8b4b4 : 0xd9363e)
+    material.opacity = rota ? 0.1 : OPACIDAD
+    material.color.set(rota ? 0xe8b4b4 : 0xc4232b)
     grupo.scale.setScalar(rota ? 0.8 : 1)
   }
   actualizar(1, false)

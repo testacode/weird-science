@@ -1,3 +1,4 @@
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorAvanzado } from '../../ui/avanzado'
 import { interruptorPreguntas } from '../../ui/prediccion'
 import { fila, grupo, interruptor, segmentado } from '../../ui/componentes'
@@ -65,6 +66,7 @@ export function crearControles(inicial: Config, m: Manejadores) {
     grupo('Romper el sistema', bomba.el),
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
   )
 
   return {

@@ -21,7 +21,7 @@ export class Pool {
     this.ini = new Float32Array(n * 3)
     this.fin = new Float32Array(n * 3)
     this.prog = new Float32Array(n)
-    this.malla = new THREE.InstancedMesh(new THREE.SphereGeometry(radio, 8, 6), new THREE.MeshBasicMaterial({ color }), n)
+    this.malla = new THREE.InstancedMesh(new THREE.SphereGeometry(radio, 16, 12), new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }), n)
     this.malla.frustumCulled = false
   }
   cuenta(r: Region) {

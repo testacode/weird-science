@@ -167,6 +167,26 @@ Los 5 reviews encontraron problemas, casi siempre de coherencia didáctica:
 - `/tmp` compartido: un agente corrió el script de otro. Cada uno en `/tmp/<slug>-wk/`.
 - Varias preguntas son constantes honestas (en electrostática, las tres): está bien cuando la lección es la constante (Coulomb, conservación de la carga).
 
+## 2026-12-26 · Maquetas realistas en los 18 labs
+
+El pedido: que cada experimento se viera fotorrealista o con mejor 3D. Se decidió tener solo dos calidades (Alta y Baja) y que ningún reflejo tapara el resto de la escena.
+
+| Tanda | Labs | Qué sumó al kit |
+|---|---|---|
+| Piloto | flotación | estudio con HDRI, mesada, selector de calidad, oclusión ambiental |
+| Mesada | circuito, imanes, luz, electrostática, mezclas, fotosíntesis | materiales de laboratorio, vidrio fino, etiquetas |
+| Espacio | luna, estaciones | astros con mapas de la NASA |
+| Cuerpo | digestivo, circulatorio, respiratorio | órganos reales deformables, tejido translúcido |
+| Tierra | volcanes, ciclo del agua | roca, agua viva, magma, humo y nubes |
+| Cierre | célula, eco, estados de la materia, sonido | ruido para esculpir, `pieza` |
+
+Las 18 portadas se rehicieron con encuadre propio y el experimento en acción.
+
+**Aprendido:**
+- El brillo se controla en el origen (tope a los focos del HDRI) y no material por material.
+- La física no se tocó: con `model.ts` aparte, cambiar toda la escena no obligó a revisar ninguna cuenta.
+- Casi todo sale de geometría y shaders propios. Solo se bajaron el HDRI, algunas texturas, los mapas de la Tierra y la Luna y los órganos.
+
 ## Modelos y agentes
 
 - **Sonnet 5.5 con effort high** (agente `sonnet-worker`, en dotfiles) para labs nuevos dentro de su carpeta. Anduvo bien.

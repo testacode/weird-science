@@ -1,10 +1,10 @@
 {
-  "celula": { "recorte": [250, 0, 1100] },
+  "celula": { "boton": "Hipertónica", "recorte": [250, 130, 1100] },
   "ciclo-agua": { "boton": "Montaña", "espera": 6000, "recorte": [250, 60, 1120] },
   "circuito": { "escala": 1.5, "girar": [-90, -40], "recorte": [330, 130, 1050] },
   "circulatorio": { "girar": [-60, 0], "recorte": [385, 40, 830] },
   "digestivo": { "boton": "Explotada", "recorte": [110, 30, 1440] },
-  "eco": { "boton": "¡Gritar!", "recorte": [400, 220, 1000] },
+  "eco": { "boton": ["Mar (sonar)", "Ping"], "girar": [-150, 30], "espera": 1500, "recorte": [270, 0, 1150] },
   "electrostatica": { "boton": "Frotar", "recorte": [430, 180, 780] },
   "estaciones": { "recorte": [625, 308, 720] },
   "flotacion": { "girar": [-35, 15], "recorte": [230, 60, 1180] },
@@ -13,8 +13,8 @@
   "luna": { "recorte": [480, 260, 640] },
   "luz": { "girar": [-60, 10], "recorte": [380, 50, 1000] },
   "mezclas": { "boton": "Separar", "recorte": [330, 90, 1150] },
-  "particulas": { "boton": "Calentar", "recorte": [380, 80, 1100] },
+  "particulas": { "boton": ["Calentar", "10×"], "espera": 1500, "recorte": [260, 150, 1130] },
   "respiratorio": { "girar": [-60, 0], "recorte": [110, 90, 1080] },
-  "sonido": { "girar": [-60, 20], "recorte": [260, 170, 1100] },
+  "sonido": { "girar": [-110, 35], "recorte": [330, 160, 1130] },
   "volcanes": { "girar": [-50, 10], "espera": 9000, "recorte": [350, 20, 900] }
 }
