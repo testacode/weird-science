@@ -11,6 +11,22 @@ const labs = Object.fromEntries(
     .map((slug) => [slug, resolve(root, 'labs', slug, 'index.html')]),
 )
 
+// Cada página carga el conteo de visitas sin tocar su entry.
+const analytics = {
+  name: 'analytics',
+  transformIndexHtml: {
+    order: 'pre' as const,
+    handler: () => [
+      {
+        tag: 'script',
+        attrs: { type: 'module', src: '/src/analytics.ts' },
+        injectTo: 'body' as const,
+      },
+    ],
+  },
+}
+
 export default defineConfig({
+  plugins: [analytics],
   input: { main: resolve(root, 'index.html'), ...labs },
 })
