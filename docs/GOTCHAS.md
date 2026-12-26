@@ -67,3 +67,6 @@
 - **Agua vista de lejos con olas altas** (`aguaViva`): el reflejo se parte en manchas blancas. Bajar `marejada` (~0,012) y subir la rugosidad (~0,3).
 - **Captura headless del circuito a escala 2**: se cuelga; el lab anda bien. Su portada usa `"escala": 1.5` en `scripts/posters.json`.
 - **PostHog en los worktrees**: sin las variables de `.env.local`, dev loguea un error en cada página. Es el aviso esperado, no una falla del lab.
+- **fontsource v6** (2026-12): el espacio (U+20) va en todos los subsets, así que el navegador baja también cirílico, griego, etc. Pesa poco (woff2 del build: 196K contra 204K antes); los paths de import no cambiaron.
+- **ESLint 10 `no-useless-assignment`** (2026-12): marca inicializadores muertos (`let x = 0` que se pisa antes de leerse); hubo 3 en `electrostatica/curva.ts` y `mezclas/model.ts`.
+- **Node del deploy**: el proyecto de Vercel corre Node `24.x`; `@types/node` sigue esa versión, aunque el Node local sea 22.
