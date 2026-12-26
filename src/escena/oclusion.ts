@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
+import { GTAOPass } from '../vendor/gtao/GTAOPass.js'
 
 /** Fracción de la resolución a la que se calcula la oclusión (es suave: a la mitad no se nota y cuesta un cuarto). */
 const ESCALA = 0.5

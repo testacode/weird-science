@@ -55,3 +55,4 @@
 - **Metal pulido plano (reglas, barras)**: visto desde arriba refleja la luz principal y quema la imagen. Rugosidad de 0,6 para arriba y color oscuro.
 - **`ShaderMaterial` aditivo detrás de un líquido**: con `transparent: true` se corta en seco al entrar al agua. Con `transparent: false` y `AdditiveBlending` queda en la lista de opacos y se ve a través (haz de la lámpara y burbujas de fotosíntesis).
 - **Labs en cm (electrostática)**: pasar la misma `escala` a `crearEscenario`, `iluminarEstudio` y `crearMesada`; si no, la mesada, la oclusión y las sombras salen del tamaño equivocado.
+- **Three.js 0.188 eliminó `GTAOPass`** (y SAO/SSAO): el reemplazo solo anda con `WebGPURenderer`. La copia de la 0.186 está en `src/vendor/gtao/`. Al subir Three.js, mirar el Migration Guide y comparar capturas en Alta y Baja.
