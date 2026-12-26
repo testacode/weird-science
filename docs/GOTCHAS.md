@@ -1,6 +1,6 @@
 # Gotchas
 
-- **TypeScript 7 vs typescript-eslint** (2026-09): `typescript@latest` es 7.x, pero typescript-eslint 8.71 pide `typescript <6.1`. El repo fija `typescript ~6.0.3`. No subir a 7 hasta que typescript-eslint lo soporte.
+- **TypeScript 7 vs typescript-eslint** (2026-09): `typescript@latest` es 7.x, pero typescript-eslint 8.71 pide `typescript <6.1` (sigue igual en 8.77, 2026-12; seguimiento en typescript-eslint#13457). El repo fija `typescript ~6.0.3`. No subir a 7 hasta que typescript-eslint lo soporte.
 - **Vite 8**: `build.rollupOptions` quedó deprecado; las páginas del multi-page van en el `input` de nivel superior. `vite.config.ts` lo arma solo con cada `labs/<slug>/index.html`, y el catálogo sale de `src/labs/*/meta.ts` (`import.meta.glob`): un lab nuevo no toca archivos compartidos.
 - **`import.meta.dirname` en `vite.config.ts`** necesita `@types/node` y `"node"` en `types` del tsconfig.
 - **Postprocesado**: `OutputPass` va último, porque aplica el tone mapping y el espacio de color. Las partículas usan `MeshBasicMaterial({ toneMapped: false })` para que el bloom las haga brillar.
