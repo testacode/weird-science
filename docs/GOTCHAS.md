@@ -64,3 +64,7 @@
 ## Hojas y pasto de un solo plano se ven negros de atrás
 
 Con `DoubleSide`, Three.js da vuelta la normal en las caras de atrás. Si las hojas llevan la normal de la copa (para que la luz la modele como un volumen), la mitad queda a oscuras. `verdor()` en `src/labs/ciclo-agua/plantas.ts` anula ese giro cambiando `gl_FrontFacing` en el chunk `normal_fragment_begin`.
+- **fontsource v6** (2026-12): el espacio (U+20) va en todos los subsets, así que el navegador baja también cirílico, griego, etc. Pesa poco (woff2 del build: 196K contra 204K antes); los paths de import no cambiaron.
+- **ESLint 10 `no-useless-assignment`** (2026-12): marca inicializadores muertos (`let x = 0` que se pisa antes de leerse); hubo 3 en `electrostatica/curva.ts` y `mezclas/model.ts`.
+- **Node del deploy**: el proyecto de Vercel corre Node `24.x`; `@types/node` sigue esa versión, aunque el Node local sea 22.
+

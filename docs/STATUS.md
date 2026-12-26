@@ -31,6 +31,7 @@
 
 ## Hecho reciente
 
+- 2026-12-25 — Dependencias al día: three r188 (A/B de los 18 labs sin cambios de luz/materiales), Vite 8.4, Vitest 5.1, fontsource v6, ESLint 10. `@types/node` en 24 como el runtime de Vercel. TypeScript queda en 6.0.
 - 2026-10-17 — Accesibilidad del kit (`feat/a11y`): atajos que siguen con un slider enfocado (y Espacio no pisa checkbox/radio), ARIA en grupos, deslizador (`aria-valuetext`), modal, predicción (región `aria-live` vía `anunciar()`/`silenciar()` en `src/ui/anunciar.ts`) y maqueta 3D (`role=img`), `:focus-visible` en links y `summary`, `prefers-reduced-motion` global en `kit.css`, pastillas a ~4,7:1. Contraste del kit ya cumplía AA. Con code review.
 - 2026-10-17 — Detalles (`feat/bugs`): etiqueta de la Tierra (estaciones), inclinación con pregunta abierta deja correr el año, franja negra (sonido), luna y digestivo usan `encuadrarEntreHuds`, superíndice en volcanes, cortes sorteados lejos del resultado (luz e imanes), célula esquiva la franja de ±3 % de la rotura (lado al azar, solo con preguntas activas) y revela al 5 % del recorrido ("se asienta en"); reveal máximo 38 s. Con code review (el primer arreglo de luz delataba la respuesta).
 - 2026-10-17 — Dominio propio: https://weird-science.xmontc.xyz (CNAME DNS-only en Cloudflare → Vercel; `.vercel.app` sigue andando). README, "About" del repo y el CV (`resume`) apuntan ahí.
