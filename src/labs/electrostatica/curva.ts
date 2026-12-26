@@ -25,9 +25,9 @@ export function crearCurva() {
       const { min, max } = RANGOS[c.experimento]
       let series: Serie[] = [{ id: 'v', nombre: 'Fuerza', color: 'marca' }]
       let titulo = 'Fuerza según la distancia'
-      let unidad = 'N'
+      let unidad: string
       let factor = 1
-      let yMax = 1e-9
+      let yMax: number
       let yTecho: number | undefined
       let valor: (d: number) => Record<string, number>
       if (c.experimento === 'cargas') {
