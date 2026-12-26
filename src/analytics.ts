@@ -8,6 +8,8 @@ const host = import.meta.env.VITE_POSTHOG_HOST
 if (token && host) {
   posthog.init(token, {
     api_host: host,
+    // The host can be a proxy on our own domain; links back to PostHog need the real one.
+    ui_host: 'https://us.posthog.com',
     defaults: '2026-08-30',
     cookieless_mode: 'always',
     person_profiles: 'never',
