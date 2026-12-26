@@ -17,9 +17,11 @@ export interface OpcionesEscenario {
   niebla?: { cerca: number; lejos: number }
   /** Lab con el selector de calidad gráfica: sombras, oclusión ambiental y antialias real en Alta; resolución reducida en Baja. */
   realista?: boolean
+  /** Solo con `realista`: tamaño de la maqueta respecto de una mesada de ~11 unidades (electrostática trabaja en cm: 4). */
+  escala?: number
 }
 
-export function crearEscenario(contenedor: HTMLElement, { bloom: fuerzaBloom = 0.35, niebla = { cerca: 16, lejos: 34 }, realista = false }: OpcionesEscenario = {}) {
+export function crearEscenario(contenedor: HTMLElement, { bloom: fuerzaBloom = 0.35, niebla = { cerca: 16, lejos: 34 }, realista = false, escala = 1 }: OpcionesEscenario = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(realista && !ALTA ? 1 : Math.min(window.devicePixelRatio, 2))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -32,14 +34,14 @@ export function crearEscenario(contenedor: HTMLElement, { bloom: fuerzaBloom = 0
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(FONDO)
   scene.fog = new THREE.Fog(FONDO, niebla.cerca, niebla.lejos)
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1 * escala, 100 * escala)
 
   // OutputPass va último: aplica tone mapping y espacio de color.
   const composer = new EffectComposer(renderer)
   // El `antialias` del renderer no alcanza al buffer del composer: las muestras se piden acá.
   if (realista) composer.renderTarget1.samples = composer.renderTarget2.samples = ALTA ? 4 : 2
   composer.addPass(new RenderPass(scene, camera))
-  if (realista && ALTA) composer.addPass(new Oclusion(scene, camera))
+  if (realista && ALTA) composer.addPass(new Oclusion(scene, camera, escala))
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), fuerzaBloom, 0.4, 0.85)
   composer.addPass(bloom)
   composer.addPass(new OutputPass())

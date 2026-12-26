@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { crearMesada, iluminarEstudio } from '../../escena/estudio'
 import { crearPildoras } from '../../escena/pildoras'
 import { crearBurbujas } from './burbujas'
 import { VASO, lamparaX } from './constantes'
@@ -20,8 +20,10 @@ const CENTRO = new THREE.Vector3(2.3, 2.3, 0)
 const MARCAS_REGLA = [10, 20, 30, 40, 50, 60]
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor)
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, bloom: 0.25 })
+  // Estudio a media luz: se tiene que notar cuánto alumbra la lámpara.
+  iluminarEstudio(scene, renderer, { alcance: 8, luz: 0.6 })
+  crearMesada(scene, { ancho: 12.5, fondo: 3.8, x: 2.3, z: 0.2 })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)

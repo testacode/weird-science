@@ -1,6 +1,7 @@
 import '../../ui/kit.css'
 import './mezclas.css'
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { grupo, interruptor, metrica, modal, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
 import { h } from '../../ui/dom'
@@ -157,6 +158,7 @@ lab.append(
         sobresaturar.el)),
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

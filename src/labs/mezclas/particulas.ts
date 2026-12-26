@@ -2,9 +2,11 @@
 // una región (vaso, origen o salida de la estación) acomodada en capas por densidad; cuando el modelo
 // dice que ya salió, vuela por la ruta de la estación hasta la región de salida.
 import * as THREE from 'three'
+import { conSombra } from '../../escena/estudio'
 import { mezclar } from '../../ui/azar'
 import { ESPECIES } from './datos'
 import { BOCA_VASO, VASO } from './estaciones'
+import { crearCuerpo, type Cuerpo } from './liquido'
 import type { Corrida, Lectura } from './model'
 import type { Estacion, Paso, Region } from './regiones'
 
@@ -12,7 +14,27 @@ const N_TOTAL = 720
 const MIN_POR_PORCION = 24
 /** Fracción del volumen que ocupan los granos apilados (el resto es aire entre ellos). */
 const EMPAQUE = 0.6
-const RADIO: Record<string, number> = { agua: 0.045, alcohol: 0.047, aceite: 0.062, arena: 0.07, hierro: 0.04, 'sal-disuelta': 0.034, 'sal-cristal': 0.06 }
+const RADIO: Record<string, number> = { agua: 0.03, alcohol: 0.032, aceite: 0.036, arena: 0.066, hierro: 0.05, 'sal-disuelta': 0.028, 'sal-cristal': 0.05 }
+
+const AGUA = new THREE.Color(ESPECIES.agua.color)
+const ALCOHOL = new THREE.Color(ESPECIES.alcohol.color)
+const MEZCLA_AGUA_ACEITE = AGUA.clone().lerp(new THREE.Color(ESPECIES.aceite.color), 0.55)
+
+/** Forma de cada partícula: gota lisa, grano de arena irregular, cristal cúbico de sal o viruta de hierro. */
+type Forma = 'gota' | 'grano' | 'cristal' | 'viruta'
+const FORMA: Record<string, Forma> = { arena: 'grano', 'sal-cristal': 'cristal', sal: 'cristal', hierro: 'viruta' }
+
+function crearGrano() {
+  const g = new THREE.IcosahedronGeometry(1, 1)
+  const p = g.attributes.position
+  // Aplastado y con las puntas corridas; el corrimiento depende solo del lugar, así las caras no se despegan.
+  for (let i = 0; i < p.count; i++) {
+    const k = 1 + 0.22 * Math.sin(p.getX(i) * 5.1 + p.getY(i) * 3.7 + p.getZ(i) * 4.3)
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.8, p.getZ(i) * k)
+  }
+  g.computeVertexNormals()
+  return g
+}
 
 export interface ContextoParticulas {
   dt: number
@@ -30,10 +52,26 @@ interface Capas {
 }
 
 export function crearParticulas(scene: THREE.Scene) {
-  const malla = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshStandardMaterial({ color: 0xbdbdbd, roughness: 0.45, metalness: 0.05, envMapIntensity: 0.3 }), N_TOTAL + 64)
-  malla.frustumCulled = false
-  malla.count = 0
-  scene.add(malla)
+  const crearMalla = (g: THREE.BufferGeometry, extra: THREE.MeshStandardMaterialParameters) => {
+    const m = conSombra(new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial(extra), N_TOTAL + 64))
+    m.frustumCulled = false
+    m.count = 0
+    scene.add(m)
+    return m
+  }
+  const mallas: Record<Forma, THREE.InstancedMesh> = {
+    gota: crearMalla(new THREE.SphereGeometry(1, 14, 10), { color: 0xd0d0d0, roughness: 0.25 }),
+    grano: crearMalla(crearGrano(), { roughness: 0.85, flatShading: true }),
+    cristal: crearMalla(new THREE.BoxGeometry(1.5, 1.5, 1.5), { roughness: 0.2 }),
+    viruta: crearMalla(new THREE.BoxGeometry(2.6, 0.5, 0.7), { roughness: 0.4, metalness: 0.9 }),
+  }
+  // Las gotas son un dibujo de lo que hay en el líquido: no dan sombra.
+  mallas.gota.castShadow = false
+  const formaDe = (i: number) => mallas[FORMA[porciones[porcion[i]].id] ?? 'gota']
+  /** Lugar de cada partícula dentro de la malla de su forma, y cómo quedó girada. */
+  let lugar = new Int16Array(0)
+  let giros: THREE.Quaternion[] = []
+  const SIN_GIRO = new THREE.Quaternion()
 
   let n = 0
   let porciones: Corrida['porciones'] = []
@@ -53,22 +91,14 @@ export function crearParticulas(scene: THREE.Scene) {
   let aterrizar = true
   const matriz = new THREE.Matrix4()
   const vec = new THREE.Vector3()
-  const giro = new THREE.Quaternion()
   const escala = new THREE.Vector3()
 
-  // Un cuerpo translúcido por líquido en cada recipiente cilíndrico: hace que se lea el nivel (las partículas son los componentes).
-  const cuerpos = new Map<Region, Record<'agua' | 'aceite', THREE.Mesh>>()
+  // Un cuerpo por líquido en cada recipiente: hace que se lea el nivel (las partículas son los componentes).
+  const cuerpos = new Map<Region, Record<'agua' | 'aceite', Cuerpo>>()
   const cuerpoDe = (region: Region) => {
-    let c = cuerpos.get(region)
-    if (!c) {
-      const crear = (color: string) => {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false }))
-        scene.add(m)
-        return m
-      }
-      c = { agua: crear(ESPECIES.agua.color), aceite: crear(ESPECIES.aceite.color) }
-      cuerpos.set(region, c)
-    }
+    const c = cuerpos.get(region) ?? { agua: crearCuerpo(scene, region), aceite: crearCuerpo(scene, region) }
+    c.aceite.color.set(ESPECIES.aceite.color)
+    cuerpos.set(region, c)
     return c
   }
   const esSedimento = (i: number) => {
@@ -91,6 +121,9 @@ export function crearParticulas(scene: THREE.Scene) {
     px = new Float32Array(n); py = new Float32Array(n); pz = new Float32Array(n)
     porcion = new Int16Array(n); rango = new Float32Array(n); azar = new Float32Array(n * 5)
     zona = new Int8Array(n); vuelo = new Uint8Array(n); etapa = new Int16Array(n); rutas = new Array(n).fill(null); velocidad = new Float32Array(n)
+    lugar = new Int16Array(n)
+    giros = Array.from({ length: n }, () => new THREE.Quaternion().random())
+    for (const m of Object.values(mallas)) m.count = 0
     let i = 0
     cuentas.forEach((k, pi) => {
       // Rangos estratificados y mezclados: lo que sale en cada momento se reparte parejo entre las partículas.
@@ -100,11 +133,12 @@ export function crearParticulas(scene: THREE.Scene) {
         rango[i] = orden[j]
         for (let a = 0; a < 5; a++) azar[i * 5 + a] = Math.random()
         velocidad[i] = 3.2 + Math.random() * 2
-        malla.setColorAt(i, new THREE.Color(ESPECIES[porciones[pi].especie].color))
+        const malla = formaDe(i)
+        lugar[i] = malla.count++
+        malla.setColorAt(lugar[i], new THREE.Color(ESPECIES[porciones[pi].especie].color).multiplyScalar(0.85 + 0.3 * Math.random()))
       }
     })
-    malla.count = n
-    if (malla.instanceColor) malla.instanceColor.needsUpdate = true
+    for (const m of Object.values(mallas)) if (m.instanceColor) m.instanceColor.needsUpdate = true
     aterrizar = true
   }
 
@@ -153,20 +187,27 @@ export function crearParticulas(scene: THREE.Scene) {
     for (let i = 0; i < n; i++) miembros.get(regiones[zona[i]])!.push(i)
     const capas = new Map<Region, Capas>([...miembros].map(([r, m]) => [r, capasDe(r, m)]))
     const asentadoOrigen = lectura ? lectura.asentado : 1
-    for (const c of cuerpos.values()) c.agua.visible = c.aceite.visible = false
+    const seSepara = (region: Region) => region === estacion.origen && region !== VASO
+    for (const c of cuerpos.values()) {
+      c.agua.ocultar()
+      c.aceite.ocultar()
+    }
     for (const [region, { lleno, capas: cs }] of capas) {
-      if (region.pegado || Math.abs(region.radio(0) - region.radio(1)) > 1e-6) continue
+      const [agua, aceite] = [cs.get('agua'), cs.get('aceite')]
+      if (region.pegado || !(agua || aceite)) continue
       const cuerpo = cuerpoDe(region)
-      for (const k of ['agua', 'aceite'] as const) {
-        const tramo = cs.get(k)
-        if (!tramo) continue
-        // El agua llena también los huecos entre los granos del fondo: su cuerpo arranca desde el piso.
-        const desde = k === 'agua' ? 0 : tramo[0]
-        const alto = (tramo[1] - desde) * region.alto * lleno
-        cuerpo[k].visible = alto > 0.02
-        cuerpo[k].scale.set(region.radio(0), Math.max(alto, 0.001), region.radio(0))
-        cuerpo[k].position.set(region.x, region.y0 + desde * region.alto * lleno + alto / 2, region.z)
+      // Mientras las fases no se separaron, lo que se ve es una sola emulsión turbia que va dejando el aceite arriba.
+      const asentado = seSepara(region) ? asentadoOrigen : 1
+      const corte = agua ? agua[1] + (aceite ? (aceite[1] - agua[1]) * (1 - asentado) : 0) : 0
+      // El agua llena también los huecos entre los granos del fondo: su cuerpo arranca desde el piso.
+      if (agua) {
+        const adentro = miembros.get(region)!.filter((i) => !esSedimento(i))
+        const alcohol = adentro.filter((i) => porciones[porcion[i]].especie === 'alcohol').length / Math.max(adentro.length, 1)
+        cuerpo.agua.color.copy(AGUA).lerp(ALCOHOL, alcohol)
+        if (aceite) cuerpo.agua.color.lerp(MEZCLA_AGUA_ACEITE, 1 - asentado)
+        cuerpo.agua.llenar(0, corte * lleno)
       }
+      if (aceite) cuerpo.aceite.llenar((agua ? corte : aceite[0]) * lleno, aceite[1] * lleno)
     }
     const seg = ahora / 1000
 
@@ -182,7 +223,7 @@ export function crearParticulas(scene: THREE.Scene) {
       } else {
         const [ini, fin] = cs.get(capaDe(i)) ?? [0, 1]
         // En la ampolla las fases se separan de a poco (cada partícula con su demora); en los demás recipientes ya están asentadas.
-        const asentado = region === estacion.origen && region !== VASO ? Math.min(1, Math.max(0, asentadoOrigen * 1.3 - 0.3 * azar[o + 4])) : 1
+        const asentado = seSepara(region) ? Math.min(1, Math.max(0, asentadoOrigen * 1.3 - 0.3 * azar[o + 4])) : 1
         const f = (1 - asentado) * azar[o + 1] + asentado * (ini + azar[o] * (fin - ini))
         ty = region.y0 + f * region.alto * lleno
         const r = region.radio(Math.min(1, Math.max(0, (ty - region.y0) / region.alto))) * 0.9 * Math.sqrt(azar[o + 3])
@@ -218,10 +259,11 @@ export function crearParticulas(scene: THREE.Scene) {
       )
       const r = RADIO[porciones[porcion[i]].id] ?? 0.05
       escala.set(r, r, r)
-      matriz.compose(vec, giro, escala)
-      malla.setMatrixAt(i, matriz)
+      const malla = formaDe(i)
+      matriz.compose(vec, malla === mallas.gota ? SIN_GIRO : giros[i], escala)
+      malla.setMatrixAt(lugar[i], matriz)
     }
-    malla.instanceMatrix.needsUpdate = true
+    for (const m of Object.values(mallas)) m.instanceMatrix.needsUpdate = true
     aterrizar = false
   }
 

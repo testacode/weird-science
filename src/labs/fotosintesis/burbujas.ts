@@ -12,12 +12,27 @@ interface Burbuja {
   radio: number
 }
 
+/** Burbuja: casi invisible al medio, borde brillante y un destello arriba. */
+const materialBurbuja = () =>
+  new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color(BURBUJA_HEX) } },
+    vertexShader: `varying vec3 n; varying vec3 v;
+      void main() { vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `uniform vec3 color; varying vec3 n; varying vec3 v;
+      void main() { float borde = pow(1.0 - abs(dot(normalize(n), normalize(v))), 1.8); float destello = pow(max(dot(normalize(n), normalize(vec3(-0.35, 0.7, 0.6))), 0.0), 40.0);
+        gl_FragColor = vec4(color * (0.12 + 0.9 * borde) + vec3(destello), 1.0); }`,
+    // Suma luz desde la lista de opacos: si fuera `transparent`, no se vería a través del agua.
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  })
+
 /**
  * O₂ que sube desde el corte del tallo (una InstancedMesh) y CO₂ disuelto que se mete en las hojas.
  * Las burbujas viven en tiempo real (no dependen de la velocidad del experimento).
  */
 export function crearBurbujas(scene: THREE.Scene) {
-  const burbujas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: BURBUJA_HEX, toneMapped: false }), BURBUJAS)
+  const burbujas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 16), materialBurbuja(), BURBUJAS)
+  burbujas.renderOrder = 1
   burbujas.frustumCulled = false
   scene.add(burbujas)
   const estado: Burbuja[] = Array.from({ length: BURBUJAS }, () => ({ vivo: false, nacio: 0, fase: 0, radio: 0.08 }))

@@ -1,5 +1,7 @@
 // La muestra de prueba del modo "materiales": un cubo del material elegido, apoyado en la mesada.
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { conSombra } from '../../escena/estudio'
 import type { Pildora } from '../../escena/pildoras'
 import { ESC, aX } from './geometria'
 import { LADO_MUESTRA, MATERIALES, type Config } from './model'
@@ -7,7 +9,7 @@ import { LADO_MUESTRA, MATERIALES, type Config } from './model'
 export function crearMuestra(scene: THREE.Scene, crearRotulo: (texto: string) => Pildora) {
   const lado = LADO_MUESTRA * ESC
   const material = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.6 })
-  const cubo = new THREE.Mesh(new THREE.BoxGeometry(lado, lado, lado), material)
+  const cubo = conSombra(new THREE.Mesh(new RoundedBoxGeometry(lado, lado, lado, 4, 0.025), material))
   cubo.position.y = lado / 2
   scene.add(cubo)
   const rotulo = crearRotulo('')
@@ -23,7 +25,9 @@ export function crearMuestra(scene: THREE.Scene, crearRotulo: (texto: string) =>
       if (id !== c.material) {
         id = c.material
         material.color.set(m.color)
-        material.metalness = m.ferro || c.material === 'aluminio' || c.material === 'cobre' ? 0.65 : 0.05
+        const esMetal = c.material !== 'plastico'
+        material.metalness = esMetal ? 1 : 0
+        material.roughness = c.material === 'hierro' ? 0.55 : esMetal ? 0.3 : 0.45
         rotulo.texto(m.ejemplo ? `${m.nombre} · ${m.ejemplo}` : m.nombre)
       }
       const x = aX(c.gap + LADO_MUESTRA / 2)

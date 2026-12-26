@@ -1,6 +1,7 @@
 // Consola de controles: escena, ángulo del láser, medio, "romper el sistema" e info avanzada.
 
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorPreguntas } from '../../ui/prediccion'
 import { fila, grupo, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
@@ -62,6 +63,7 @@ export function crearConsola(a: Acciones, inicial: Config) {
     grupoRomper,
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
   )
 
   return {

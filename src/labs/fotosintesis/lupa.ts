@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { vidrioFino } from '../../escena/materiales'
 import { CLOROFILA_HEX, PLANTA } from './constantes'
 
 export const CENTRO_LUPA = new THREE.Vector3(3.2, 4.45, -0.2)
@@ -14,10 +15,10 @@ export function crearLupa(scene: THREE.Scene, camera: THREE.Camera) {
   const grupo = new THREE.Group()
   grupo.position.copy(CENTRO_LUPA)
   const esfera = new THREE.Mesh(
-    new THREE.SphereGeometry(RADIO, 40, 24),
-    new THREE.MeshPhysicalMaterial({ color: 0xdfffee, transparent: true, opacity: 0.1, roughness: 0.05, clearcoat: 1, depthWrite: false }),
+    new THREE.SphereGeometry(RADIO, 64, 40),
+    vidrioFino(0.35),
   )
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(RADIO, 0.02, 8, 72), new THREE.MeshBasicMaterial({ color: 0xc6f35e, toneMapped: false }))
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(RADIO, 0.02, 12, 96), new THREE.MeshBasicMaterial({ color: 0xc6f35e, toneMapped: false }))
   const pared = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.95, 0.4, 3, 0.14), new THREE.MeshStandardMaterial({ color: 0x6fae5a, transparent: true, opacity: 0.4, roughness: 0.5, depthWrite: false }))
   const vacuola = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshStandardMaterial({ color: 0x5ec8ff, transparent: true, opacity: 0.22, roughness: 0.2, depthWrite: false }))
   vacuola.scale.set(0.3, 0.2, 0.12)
@@ -27,7 +28,7 @@ export function crearLupa(scene: THREE.Scene, camera: THREE.Camera) {
   const granaMat = new THREE.MeshStandardMaterial({ color: 0x1c6b2c, roughness: 0.5 })
   const cloroplastos = CLOROPLASTOS.map(([x, y, z], i) => {
     const c = new THREE.Group()
-    const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), mat)
+    const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat)
     cuerpo.scale.set(0.17, 0.095, 0.095)
     c.add(cuerpo)
     for (const gx of [-0.06, 0.02, 0.1]) {

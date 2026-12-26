@@ -1,6 +1,7 @@
 import '../../ui/kit.css'
 import './electrostatica.css'
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { fila, grupo, metrica, modal, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
 import { h } from '../../ui/dom'
@@ -236,6 +237,7 @@ lab.append(
       ...Object.values(porExperimento).flat(),
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

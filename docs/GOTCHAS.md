@@ -49,3 +49,9 @@
 - **Agua dentro de un casco hueco**: una tapa con `colorWrite: false` en la borda escribe profundidad y evita que la superficie de la pecera se dibuje adentro. Se apaga cuando la borda queda bajo el agua.
 - **GTAOPass oscurece a través de lo transparente**: solo descarta puntos y líneas. `src/escena/oclusion.ts` oculta también vidrios, líquidos y lo que no escribe profundidad.
 - **Varios Chromium headless con labs realistas a la vez** se pelean por la GPU y las capturas se cuelgan. Uno solo por vez, y cerrarlo al terminar.
+- **`Sprite` y GTAOPass**: los carteles salen como cuadrados negros. `esTransparente` (`src/escena/oclusion.ts`) los cuenta como transparentes y los saltea.
+- **`Reflector` con oclusión ambiental**: el pase de GTAO vuelve a dibujar todo el reflejo con el material de normales. Se evita marcando su material como `transparent: true` (el espejo de luz).
+- **`transmission` + `color` + `attenuationColor`**: los dos tiñen y se multiplican; con el mismo color en ambos el líquido sale casi negro. El tinte va en la atenuación y `color` queda aclarado.
+- **Metal pulido plano (reglas, barras)**: visto desde arriba refleja la luz principal y quema la imagen. Rugosidad de 0,6 para arriba y color oscuro.
+- **`ShaderMaterial` aditivo detrás de un líquido**: con `transparent: true` se corta en seco al entrar al agua. Con `transparent: false` y `AdditiveBlending` queda en la lista de opacos y se ve a través (haz de la lámpara y burbujas de fotosíntesis).
+- **Labs en cm (electrostática)**: pasar la misma `escala` a `crearEscenario`, `iluminarEstudio` y `crearMesada`; si no, la mesada, la oclusión y las sombras salen del tamaño equivocado.

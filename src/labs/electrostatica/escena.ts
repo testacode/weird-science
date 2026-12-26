@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { encuadrarEntreHuds, type Hueco } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { conSombra, crearMesada, iluminarEstudio } from '../../escena/estudio'
+import { acero } from '../../escena/materiales'
 import { numero } from '../../ui/formato'
 import { crearElectroscopio, PERILLA } from './electroscopio'
 import { crearMarcas, sobreEsfera } from './marcas'
@@ -12,6 +12,8 @@ import { MATERIALES, Q_PUESTO, materialDe, polaridad, type Config, type Experime
 import { crearPapelitos } from './papelitos'
 import { crearPieza, type Pieza } from './piezas'
 
+/** Todo está en cm: la mesada mide unas 4 veces más unidades que en los demás labs. */
+const ESCALA = 4
 const Y_COLGADO = 4
 const Y_BARRA = 26
 const ELEVACION = (24 * Math.PI) / 180
@@ -48,8 +50,9 @@ export interface Vista {
 }
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.15, niebla: { cerca: 40, lejos: 90 } })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, escala: ESCALA, bloom: 0.15, niebla: { cerca: 90, lejos: 220 } })
+  iluminarEstudio(scene, renderer, { escala: ESCALA, alcance: 27, luz: 0.85 })
+  crearMesada(scene, { ancho: 56, fondo: 22, escala: ESCALA })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.enableDamping = true
@@ -75,26 +78,17 @@ export function crearEscena(contenedor: HTMLElement) {
     encuadrar()
   })
 
-  // --- Mesa y soporte: una barra de la que cuelgan los objetos ---
-  const mesada = new THREE.Mesh(new RoundedBoxGeometry(54, 1, 22, 4, 0.2), new THREE.MeshStandardMaterial({ color: 0x17221f, roughness: 0.55, metalness: 0.3 }))
-  mesada.position.y = -0.5
-  const piso = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshStandardMaterial({ color: 0x0a1413, roughness: 0.9 }))
-  piso.rotation.x = -Math.PI / 2
-  piso.position.y = -1.05
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2f423d, roughness: 0.4, metalness: 0.6 })
-  const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 54, 12), metal)
+  // --- Soporte: una barra de la que cuelgan los objetos ---
+  const metal = acero({ roughness: 0.6, color: 0x858b8f })
+  const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 54, 32), metal)
   barra.rotation.z = Math.PI / 2
   barra.position.set(0, Y_BARRA, 0)
   const postes = [-26.5, 26.5].map((x) => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, Y_BARRA, 12), metal)
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, Y_BARRA, 32), metal)
     p.position.set(x, Y_BARRA / 2, 0)
     return p
   })
-  const luz = new THREE.DirectionalLight(0xffffff, 0.9)
-  luz.position.set(8, 18, 14)
-  const cielo = new THREE.PointLight(0x5ec8ff, 400, 0, 2)
-  cielo.position.set(14, 16, 12)
-  scene.add(mesada, piso, barra, ...postes, luz, cielo)
+  scene.add(...[barra, ...postes].map(conSombra))
 
   // --- Objetos (dos copias de cada material: "otro igual" necesita un segundo) ---
   const geoHilo = new THREE.CylinderGeometry(0.03, 0.03, 1, 6).translate(0, 0.5, 0)

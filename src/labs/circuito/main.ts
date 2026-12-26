@@ -1,6 +1,7 @@
 import '../../ui/kit.css'
 import './circuito.css'
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { fila, grupo, interruptor, metrica, modal, segmentado } from '../../ui/componentes'
 import { h } from '../../ui/dom'
 import { hud } from '../../ui/hud'
@@ -167,6 +168,7 @@ lab.append(
         corto.el)),
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

@@ -1,15 +1,15 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { conSombra, crearMesada, iluminarEstudio } from '../../escena/estudio'
+import { cobre, pintado } from '../../escena/materiales'
 import { crearPildoras } from '../../escena/pildoras'
 import { MAX_LAMPARAS, type Config, type Resultado } from './model'
-import { COLOR_MARCA, crearInterruptor, crearLamparita, crearPila } from './piezas'
+import { crearInterruptor, crearLamparita, crearPila } from './piezas'
 import { BY, X_CORTO, X_INTERRUPTOR, XB, ZB, ZF, mediaLargoPila, trazado, xLampara, type Arista } from './trazado'
 
-const COLOR_ELECTRON = new THREE.Color(0x5ec8ff).multiplyScalar(1.6)
+const COLOR_ELECTRON = new THREE.Color(0x3fb4ff)
 const COLOR_MAGENTA = 0xff5fa2
 const MAX_ELECTRONES = 400
 const ELECTRONES_POR_UNIDAD = 2.6
@@ -31,8 +31,10 @@ export type Accion = { tipo: 'lampara'; indice: number } | { tipo: 'interruptor'
 
 export function crearEscena(contenedor: HTMLElement) {
   // La cámara queda más lejos que en el digestivo: la niebla por defecto apagaría la maqueta.
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.15, niebla: { cerca: 32, lejos: 70 } })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, bloom: 0.3, niebla: { cerca: 32, lejos: 70 } })
+  // Estudio a media luz: se tiene que notar cuánto alumbra cada lamparita.
+  iluminarEstudio(scene, renderer, { alcance: 8, luz: 0.62 })
+  crearMesada(scene, { ancho: 15, fondo: 8.6, x: -0.4 })
 
   const objetivo = new THREE.Vector3(-0.9, 0.5, 0.2)
   const controles = new OrbitControls(camera, renderer.domElement)
@@ -51,20 +53,6 @@ export function crearEscena(contenedor: HTMLElement) {
     const d = Math.max((ANCHO_MAQUETA * alto) / (Math.max(libre - MARGEN_HUECO, 380) * 2 * tan), 12)
     camera.position.copy(objetivo).add(new THREE.Vector3(0, Math.sin(ELEVACION), Math.cos(ELEVACION)).multiplyScalar(d))
   })
-
-  // --- Mesada y luces ---
-  const mesada = new THREE.Mesh(new RoundedBoxGeometry(15, 0.5, 8.6, 4, 0.12), new THREE.MeshStandardMaterial({ color: 0x17221f, roughness: 0.55, metalness: 0.3 }))
-  mesada.position.set(-0.4, -0.25, 0)
-  const borde = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: COLOR_MARCA }))
-  borde.position.set(-0.4, -0.02, 4.3)
-  const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x0a1413, roughness: 0.9 }))
-  piso.rotation.x = -Math.PI / 2
-  piso.position.y = -0.55
-  const luz = new THREE.DirectionalLight(0xffffff, 1.2)
-  luz.position.set(4, 9, 6)
-  const cielo = new THREE.PointLight(0x5ec8ff, 25, 22)
-  cielo.position.set(5, 3, 4)
-  scene.add(mesada, borde, piso, luz, cielo)
 
   // --- Piezas ---
   let voltajePila: number | null = null
@@ -85,9 +73,9 @@ export function crearEscena(contenedor: HTMLElement) {
   // --- Cables y electrones (una InstancedMesh para todos) ---
   const cables = new THREE.Group()
   scene.add(cables)
-  const materialCable = new THREE.MeshStandardMaterial({ color: 0x5d6e69, roughness: 0.4, metalness: 0.6 })
-  const materialCorto = new THREE.MeshStandardMaterial({ color: COLOR_MAGENTA, roughness: 0.4, emissive: COLOR_MAGENTA, emissiveIntensity: 0.25 })
-  const electrones = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), MAX_ELECTRONES)
+  const materialCable = cobre()
+  const materialCorto = pintado(COLOR_MAGENTA, { emissive: COLOR_MAGENTA, emissiveIntensity: 0.25 })
+  const electrones = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ toneMapped: false }), MAX_ELECTRONES)
   electrones.frustumCulled = false
   scene.add(electrones)
   let aristas: Arista[] = []
@@ -103,8 +91,8 @@ export function crearEscena(contenedor: HTMLElement) {
     arista = []
     avance = []
     aristas.forEach((a, k) => {
-      const m = new THREE.Mesh(new THREE.TubeGeometry(a.curva, Math.ceil(a.curva.largo * 10), 0.065, 8, false), a.peligro ? materialCorto : materialCable)
-      cables.add(m)
+      const m = new THREE.Mesh(new THREE.TubeGeometry(a.curva, Math.ceil(a.curva.largo * 10), 0.05, 14, false), a.peligro ? materialCorto : materialCable)
+      cables.add(conSombra(m))
       const n = Math.max(2, Math.round(a.curva.largo * ELECTRONES_POR_UNIDAD))
       for (let i = 0; i < n && arista.length < MAX_ELECTRONES; i++) {
         arista.push(k)
@@ -210,7 +198,7 @@ export function crearEscena(contenedor: HTMLElement) {
         const t = Math.min(b / 1.2, 1)
         colorLuz.copy(LUZ_BAJA).lerp(LUZ_ALTA, t).lerp(LUZ_BLANCA, Math.min(Math.max(b - 1.3, 0) / 1.5, 1))
         l.vidrio.emissive.copy(colorLuz)
-        l.vidrio.emissiveIntensity = b < 0.005 ? 0 : 0.04 + Math.pow(b, 0.75) * 0.45
+        l.vidrio.emissiveIntensity = Math.pow(b, 0.75) * 0.47
         l.filamento.color.copy(FILAMENTO_FRIO).lerp(colorLuz, Math.min(b * 3, 1)).multiplyScalar(1 + b)
         l.luz.color.copy(colorLuz)
         l.luz.intensity = Math.pow(b, 0.8) * 9 * (1 - l.quita)
@@ -226,7 +214,7 @@ export function crearEscena(contenedor: HTMLElement) {
         const a = aristas[arista[i]]
         avance[i] = (avance[i] + velocidades[arista[i]] * dt) % a.curva.largo
         a.curva.getPoint(avance[i] / a.curva.largo, pos)
-        matriz.compose(pos, giro, escala.setScalar(0.085))
+        matriz.compose(pos, giro, escala.setScalar(0.075))
         electrones.setMatrixAt(i, matriz)
       }
       electrones.instanceMatrix.needsUpdate = true

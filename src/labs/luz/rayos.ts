@@ -1,5 +1,7 @@
 // Piezas dibujadas en el plano del rayo: haces de luz, arcos de ángulo, línea de la normal y el puntero láser.
 import * as THREE from 'three'
+import { conSombra } from '../../escena/estudio'
+import { acero, pintado } from '../../escena/materiales'
 import type { Punto, Tramo } from './model'
 
 /** Hasta cuántos tramos se dibujan a la vez (incidente, reflejado, refractado). */
@@ -64,8 +66,11 @@ export function crearHaces(scene: THREE.Scene) {
 /** Puntero láser: un cuerpo con la punta en `punta`, apuntando en la dirección `hacia` (unitaria). */
 export function crearPuntero(scene: THREE.Scene) {
   const grupo = new THREE.Group()
-  const cuerpo = new THREE.Mesh(cilindro, new THREE.MeshStandardMaterial({ color: 0x25332f, metalness: 0.7, roughness: 0.35 }))
-  const aro = new THREE.Mesh(cilindro, new THREE.MeshStandardMaterial({ color: 0xc6f35e, metalness: 0.3, roughness: 0.4 }))
+  // Tubo torneado con cantos matados y un par de ranuras (mide 1 × 1: lo estira `segmento`).
+  const perfil = [[0, -0.5], [0.86, -0.5], [1, -0.47], [1, -0.2], [0.93, -0.19], [0.93, -0.17], [1, -0.16], [1, -0.12], [0.93, -0.11], [0.93, -0.09], [1, -0.08], [1, 0.48], [0.9, 0.5], [0, 0.5]]
+  const tubo = new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), 48)
+  const cuerpo = conSombra(new THREE.Mesh(tubo, acero({ color: 0x5d6467 })))
+  const aro = conSombra(new THREE.Mesh(tubo, pintado(0xc6f35e)))
   const luz = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8), material(COLOR_LASER, 1))
   luz.renderOrder = 11
   grupo.add(cuerpo, aro, luz)

@@ -7,8 +7,9 @@ const ESCALA = 0.5
 /** Materiales que no deben tapar: vidrio, líquidos, flechas y luces sumadas (no escriben profundidad). */
 const dejaVer = (m: THREE.Material) => m.transparent || !m.depthWrite || (m instanceof THREE.MeshPhysicalMaterial && m.transmission > 0)
 
-function esTransparente(o: THREE.Object3D) {
-  if (!(o instanceof THREE.Mesh)) return false
+export function esTransparente(o: THREE.Object3D) {
+  // Los carteles (`Sprite`) también: la oclusión los dibujaría como cuadrados negros.
+  if (!(o instanceof THREE.Mesh || o instanceof THREE.Sprite)) return false
   const materiales: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material]
   return materiales.some(dejaVer)
 }
@@ -18,9 +19,10 @@ function esTransparente(o: THREE.Object3D) {
  * su mapa de profundidad: acá se ocultan también los transparentes, que si no oscurecen lo que tienen detrás.
  */
 export class Oclusion extends GTAOPass {
-  constructor(private escena: THREE.Scene, camara: THREE.Camera) {
+  /** `escala`: tamaño de la maqueta respecto de las demás (ver `OpcionesEscenario`). */
+  constructor(private escena: THREE.Scene, camara: THREE.Camera, escala: number) {
     super(escena, camara, 1, 1)
-    this.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 0.8, samples: 16 })
+    this.updateGtaoMaterial({ radius: 0.45 * escala, distanceExponent: 1.4, thickness: 0.8 * escala, samples: 16 })
     this.updatePdMaterial({ radius: 6, samples: 16 })
   }
 

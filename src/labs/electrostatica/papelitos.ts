@@ -1,5 +1,6 @@
 // Papelitos neutros sobre la mesa. Cada uno siente la atracción por polarización (modelo) contra su propio peso.
 import * as THREE from 'three'
+import { conSombra } from '../../escena/estudio'
 import { MASA_RELATIVA, PESO_PAPEL, polarizacion } from './model'
 
 const CANTIDAD = 10
@@ -23,8 +24,17 @@ interface Papel {
   base: number
 }
 
+/** Cuadradito de papel apenas combado, como cortado a mano. */
+function crearHoja() {
+  const g = new THREE.PlaneGeometry(LADO, LADO, 6, 6).rotateX(-Math.PI / 2)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, 0.14 * (p.getX(i) / LADO + 0.2) ** 2 + 0.08 * (p.getZ(i) / LADO) ** 2)
+  g.computeVertexNormals()
+  return g
+}
+
 export function crearPapelitos(scene: THREE.Scene) {
-  const malla = new THREE.InstancedMesh(new THREE.BoxGeometry(LADO, 0.04, LADO), new THREE.MeshStandardMaterial({ color: 0x857f6c, roughness: 1 }), CANTIDAD)
+  const malla = conSombra(new THREE.InstancedMesh(crearHoja(), new THREE.MeshStandardMaterial({ color: 0xb5afa2, roughness: 0.95, side: THREE.DoubleSide }), CANTIDAD))
   malla.frustumCulled = false
   scene.add(malla)
   const papeles: Papel[] = Array.from({ length: CANTIDAD }, (_, i) => ({

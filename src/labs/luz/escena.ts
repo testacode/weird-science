@@ -1,12 +1,12 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { crearMesada, iluminarEstudio } from '../../escena/estudio'
 import { crearPildoras, type Pildora } from '../../escena/pildoras'
 import { h } from '../../ui/dom'
 import { cm, num } from './contenido'
-import { crearEspejo, crearLapiz, crearMesa, crearOjo, crearPecera } from './maqueta'
+import { crearEspejo, crearLapiz, crearOjo, crearPecera } from './maqueta'
 import {
   N_AIRE, O_ESPEJO, O_PECERA, PECERA_X, PISO_Y, SUPERFICIE_Y, indice, nombreMedio, sinEngano,
   type Config, type Punto, type Resultado, type Tramo,
@@ -29,8 +29,10 @@ function direccion(t: Tramo): Punto {
 const opuesta = (d: Punto): Punto => [-d[0], -d[1]]
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.55 })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, bloom: 0.4 })
+  // Estudio a media luz: el protagonista es el láser.
+  iluminarEstudio(scene, renderer, { luz: 0.55 })
+  crearMesada(scene, { ancho: 10, fondo: 4.4 })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)
@@ -53,7 +55,6 @@ export function crearEscena(contenedor: HTMLElement) {
     scene.fog = new THREE.Fog(0x07100f, distancia + 12, distancia + 34)
   })
 
-  crearMesa(scene)
   const pecera = crearPecera(scene)
   const espejo = crearEspejo(scene)
   const lapiz = crearLapiz(scene)

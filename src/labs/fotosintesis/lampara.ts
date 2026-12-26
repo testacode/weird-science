@@ -1,4 +1,10 @@
 import * as THREE from 'three'
+import { conSombra } from '../../escena/estudio'
+import { acero, pintado } from '../../escena/materiales'
+import { cargarMapas, proyectarUV } from '../../escena/texturas'
+import maderaColor from '../../texturas/madera-color.webp'
+import maderaNormal from '../../texturas/madera-normal.webp'
+import maderaRugosidad from '../../texturas/madera-rugosidad.webp'
 import { ALTURA_LAMPARA, LUZ_HEX, REBOTE_HEX, lamparaX } from './constantes'
 import { ABSORCION, type Config, type Derivados } from './model'
 
@@ -22,16 +28,25 @@ interface Foton {
 /** Lámpara sobre una regla (se mueve con la distancia), cono de luz y fotones que se absorben o rebotan. */
 export function crearLampara(scene: THREE.Scene) {
   const cuerpo = new THREE.Group()
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2a3431, roughness: 0.4, metalness: 0.7, side: THREE.DoubleSide })
-  const pantalla = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.3, 0.75, 32, 1, true), metal)
-  pantalla.rotation.z = Math.PI / 2
-  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 16), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffffff, emissiveIntensity: 0 }))
+  const metal = acero()
+  const torneado = (perfil: number[][], material: THREE.Material) => new THREE.Mesh(new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), 64), material)
+  // Campana esmaltada: verde oscuro por afuera y blanca por adentro. El eje va acostado, con la boca hacia el vaso.
+  const campana = new THREE.Group()
+  campana.add(
+    torneado([[0.63, 0.38], [0.64, 0.36], [0.6, 0.2], [0.48, -0.05], [0.3, -0.24], [0.17, -0.32], [0.17, -0.52], [0.13, -0.56], [0, -0.56]].reverse(), pintado(0x16382f, { side: THREE.DoubleSide })),
+    torneado([[0.625, 0.375], [0.585, 0.2], [0.465, -0.04], [0.29, -0.22], [0, -0.26]], new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.6, side: THREE.DoubleSide })),
+  )
+  campana.rotation.z = Math.PI / 2
+  const foco = new THREE.Mesh(new THREE.SphereGeometry(0.23, 40, 28), new THREE.MeshStandardMaterial({ color: 0x8c8a84, roughness: 0.3, emissive: 0xffffff, emissiveIntensity: 0 }))
   foco.position.x = -0.12
-  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, ALTURA_LAMPARA, 12), metal)
-  poste.position.set(0.15, -ALTURA_LAMPARA / 2, 0)
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.1, 28), metal)
-  base.position.set(0.15, -ALTURA_LAMPARA + 0.05, 0)
-  cuerpo.add(pantalla, foco, poste, base)
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, ALTURA_LAMPARA, 32), metal)
+  poste.position.set(0.45, -ALTURA_LAMPARA / 2, 0)
+  const rotula = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 24), metal)
+  rotula.position.x = 0.45
+  const base = torneado([[0, 0], [0.46, 0], [0.47, 0.03], [0.42, 0.09], [0.1, 0.14], [0.06, 0.2], [0, 0.2]], pintado(0x16382f))
+  base.position.set(0.45, -ALTURA_LAMPARA, 0)
+  cuerpo.add(campana, foco, poste, rotula, base)
+  conSombra(cuerpo)
   cuerpo.position.y = ALTURA_LAMPARA
   scene.add(cuerpo)
 
@@ -42,7 +57,8 @@ export function crearLampara(scene: THREE.Scene) {
   // Cono de luz: angosto en la lámpara, ancho en la planta. Más brillante al centro y hacia la lámpara.
   const hazMat = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color(0xffffff) }, opacidad: { value: 0 } },
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    // Sin `transparent`: suma luz desde la lista de opacos y así se ve también a través del agua.
+    depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY;
       void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-p.xyz); vY = uv.y; gl_Position = projectionMatrix * p; }`,
     fragmentShader: `uniform vec3 color; uniform float opacidad; varying vec3 vN; varying vec3 vV; varying float vY;
@@ -51,13 +67,14 @@ export function crearLampara(scene: THREE.Scene) {
   const haz = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.5, 1, 40, 1, true), hazMat)
   haz.rotation.z = Math.PI / 2
   haz.position.y = ALTURA_LAMPARA
+  haz.renderOrder = 1
   scene.add(haz)
 
-  // Regla con marcas cada 5 cm sobre la mesada.
-  const regla = new THREE.Mesh(
-    new THREE.BoxGeometry(lamparaX(60) - lamparaX(10) + 0.6, 0.03, 0.3),
-    new THREE.MeshStandardMaterial({ color: 0x7d8a82, roughness: 0.7 }),
-  )
+  // Regla de madera con marcas cada 5 cm sobre la mesada.
+  const regla = conSombra(new THREE.Mesh(
+    proyectarUV(new THREE.BoxGeometry(lamparaX(60) - lamparaX(10) + 0.6, 0.03, 0.3), 0.6),
+    new THREE.MeshStandardMaterial({ ...cargarMapas(maderaColor, maderaNormal, maderaRugosidad), color: 0xffdca4 }),
+  ))
   regla.position.set((lamparaX(10) + lamparaX(60)) / 2, 0.015, 1.45)
   scene.add(regla)
   const marcas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.035, 0.18), new THREE.MeshBasicMaterial({ color: 0x07100f }), MARCAS_CM.length)

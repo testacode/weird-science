@@ -1,6 +1,8 @@
 // El campo magnético hecho visible: brújulas (apuntan al campo local, incluido el terrestre) y limaduras de hierro
 // (solo se ordenan donde el campo supera a su rozamiento con el papel). Las dos salen de `campoEn` del modelo.
 import * as THREE from 'three'
+import { conSombra } from '../../escena/estudio'
+import { laton } from '../../escena/materiales'
 import { COLOR_N, COLOR_S, ESC, aX, aZ, smooth } from './geometria'
 import { LADO, LADO_MUESTRA, campoEn, piezaB, piezasA, polosTodos, type Config } from './model'
 
@@ -43,20 +45,22 @@ export function crearCampo(scene: THREE.Scene) {
 
   // --- Brújulas: un disco y dos agujas triangulares (N magenta, S cielo) ---
   const lugares = FILAS.flatMap((y) => COLUMNAS.map((x) => ({ x, y })))
-  const cuerpo = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(RADIO_BRUJULA * ESC, RADIO_BRUJULA * ESC, 0.05, 20),
-    new THREE.MeshStandardMaterial({ color: 0x14231f, roughness: 0.6, metalness: 0.3 }),
-    lugares.length,
-  )
+  const r = RADIO_BRUJULA * ESC
+  const dial = new THREE.InstancedMesh(new THREE.CylinderGeometry(r * 0.92, r * 0.92, 0.05, 32), new THREE.MeshStandardMaterial({ color: 0x0d1514, roughness: 0.7 }), lugares.length)
+  // Caja de latón: el borde que sobresale alrededor del dial.
+  const perfil = [[r * 0.9, -0.025], [r, -0.025], [r, 0.06], [r * 0.97, 0.075], [r * 0.9, 0.06], [r * 0.9, 0.025]]
+  const cajita = new THREE.InstancedMesh(new THREE.LatheGeometry(perfil.map(([x, y]) => new THREE.Vector2(x, y)), 32), laton({ color: 0x9c7c3a, roughness: 0.4 }), lugares.length)
+  const cuerpos = [conSombra(dial), conSombra(cajita)]
   const aguja = (color: number, sentido: 1 | -1) => {
-    const g = new THREE.ConeGeometry(0.07, LARGO_AGUJA * 0.5, 3)
+    const g = new THREE.ConeGeometry(0.055, LARGO_AGUJA * 0.5, 4)
     g.rotateZ((-Math.PI / 2) * sentido)
+    g.scale(1, 0.35, 1)
     g.translate(sentido * LARGO_AGUJA * 0.25, 0, 0)
     return new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color, toneMapped: false }), lugares.length)
   }
   const agujaN = aguja(COLOR_N, 1)
   const agujaS = aguja(COLOR_S, -1)
-  for (const m of [cuerpo, agujaN, agujaS]) {
+  for (const m of [...cuerpos, agujaN, agujaS]) {
     m.frustumCulled = false
     grupo.add(m)
   }
@@ -72,9 +76,12 @@ export function crearCampo(scene: THREE.Scene) {
     ruido: (Math.random() - 0.5) * 0.35,
     largo: 0.7 + Math.random() * 0.6,
   }))
-  const polvo = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), N_LIMADURAS)
+  const polvo = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.4 }), N_LIMADURAS)
   polvo.frustumCulled = false
-  grupo.add(polvo)
+  // Hoja de papel debajo de los imanes, como en el experimento de verdad. Gris, para que no encandile.
+  const papel = conSombra(new THREE.Mesh(new THREE.BoxGeometry((MESA.x1 - MESA.x0 + 0.8) * ESC, 0.012, (MESA.y * 2 + 0.6) * ESC), new THREE.MeshStandardMaterial({ color: 0x8f8b80, roughness: 0.95 })))
+  papel.position.set(aX((MESA.x0 + MESA.x1) / 2), 0.006, 0)
+  grupo.add(papel, polvo)
   const color = new THREE.Color()
 
   function actualizarLimaduras(c: Config, polos: ReturnType<typeof polosTodos>) {
@@ -87,7 +94,7 @@ export function crearCampo(scene: THREE.Scene) {
       giro.setFromAxisAngle(eje, theta)
       escala.set(0.17 * l.largo * (0.6 + 0.4 * peso), 0.014, 0.014)
       polvo.setMatrixAt(i, matriz.compose(pos.set(aX(l.x), 0.025, aZ(l.y)), giro, tapada ? escala.setScalar(0) : escala))
-      polvo.setColorAt(i, color.setScalar(0.15 + 0.7 * peso))
+      polvo.setColorAt(i, color.setScalar(0.16 - 0.14 * peso))
     })
     polvo.instanceMatrix.needsUpdate = true
     if (polvo.instanceColor) polvo.instanceColor.needsUpdate = true
@@ -99,16 +106,16 @@ export function crearCampo(scene: THREE.Scene) {
       objetivo[i] = angulo(campoEn(polos, l.x, l.y))
       visibles[i] = !huecos.some((r) => dentro(l.x, l.y, r, RADIO_BRUJULA))
       matriz.compose(pos.set(aX(l.x), 0.025, aZ(l.y)), giro.identity(), visibles[i] ? unidad : escala.setScalar(0))
-      cuerpo.setMatrixAt(i, matriz)
+      for (const m of cuerpos) m.setMatrixAt(i, matriz)
     })
-    cuerpo.instanceMatrix.needsUpdate = true
+    for (const m of cuerpos) m.instanceMatrix.needsUpdate = true
   }
 
   return {
     actualizar(c: Config) {
       const polos = polosTodos(c)
-      cuerpo.visible = agujaN.visible = agujaS.visible = c.vista === 'brujulas'
-      polvo.visible = c.vista === 'limaduras'
+      for (const m of [...cuerpos, agujaN, agujaS]) m.visible = c.vista === 'brujulas'
+      polvo.visible = papel.visible = c.vista === 'limaduras'
       if (c.vista === 'brujulas') actualizarBrujulas(c, polos)
       if (c.vista === 'limaduras') actualizarLimaduras(c, polos)
     },

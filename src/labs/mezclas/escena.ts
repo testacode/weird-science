@@ -1,16 +1,15 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { crearMesada, iluminarEstudio } from '../../escena/estudio'
 import { crearPildoras } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import type { MetodoId } from './datos'
 import { DETALLE, X_VASO, crearEstaciones } from './estaciones'
 import type { Corrida, Lectura } from './model'
 import { crearParticulas } from './particulas'
-import { metal, vasoPrecipitados } from './piezas'
+import { vasoPrecipitados } from './piezas'
 
 /** Qué parte de la mesada se encuadra con cada método: centro (x) y ancho que tiene que entrar en el hueco entre los HUD. */
 const ENCUADRE: Record<MetodoId, { x: number; ancho: number }> = {
@@ -28,8 +27,9 @@ export interface CuadroEscena {
 }
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.12, niebla: { cerca: 24, lejos: 55 } })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, bloom: 0.12, niebla: { cerca: 24, lejos: 55 } })
+  iluminarEstudio(scene, renderer, { alcance: 7 })
+  crearMesada(scene, { ancho: 11.4, fondo: 4.2, x: 0.3 })
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.set(-1.1, 1.9, 0)
   controles.enableDamping = true
@@ -45,37 +45,16 @@ export function crearEscena(contenedor: HTMLElement) {
     acomodando = 1.5
   })
 
-  // --- Mesada ---
-  const mesada = new THREE.Mesh(new RoundedBoxGeometry(11.4, 0.45, 4.2, 4, 0.12), new THREE.MeshStandardMaterial({ color: 0x17221f, roughness: 0.55, metalness: 0.3 }))
-  mesada.position.set(0.3, -0.225, 0)
-  const borde = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xc6f35e }))
-  borde.position.set(0.3, 0.0, 2.1)
-  const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x0a1413, roughness: 0.9 }))
-  piso.rotation.x = -Math.PI / 2
-  piso.position.y = -0.48
-  scene.add(mesada, borde, piso)
-
   // --- Vaso de mezcla y estaciones (solo se ve la elegida) ---
   const vasoMezcla = vasoPrecipitados(0.78, 1.9)
   vasoMezcla.position.set(X_VASO, 0, 0)
-  const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.02, 40), metal())
-  pie.position.set(X_VASO, 0.01, 0)
-  scene.add(vasoMezcla, pie)
+  scene.add(vasoMezcla)
   const estaciones = crearEstaciones()
   for (const e of Object.values(estaciones)) {
     e.grupo.visible = false
     scene.add(e.grupo)
   }
   const particulas = crearParticulas(scene)
-
-  // --- Luces ---
-  const luz = new THREE.DirectionalLight(0xffffff, 1.2)
-  luz.position.set(4, 9, 7)
-  const ambar = new THREE.PointLight(0xffc857, 40, 28)
-  ambar.position.set(-7, 2, 4)
-  const cielo = new THREE.PointLight(0x5ec8ff, 40, 28)
-  cielo.position.set(7, 0, 4)
-  scene.add(luz, ambar, cielo)
 
   // --- Pastillas ancladas ---
   const pildoras = crearPildoras(contenedor, camera)
