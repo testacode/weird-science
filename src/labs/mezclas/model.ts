@@ -135,7 +135,7 @@ function reglaSimple(c: Config, lista: Porcion[]) {
     const orden = [...fases.values()].sort((a, b) => b.densidad - a.densidad)
     const hayLiq = hayLiquido(lista)
     const abajo = orden[0]
-    let mlSale = 0
+    let mlSale: number
     if (!hayLiq || orden.length === 1) {
       lista.forEach((_, i) => (fSale[i] = 1))
       mlSale = lista.reduce((s, p) => s + p.masa / ESPECIES[p.especie].densidad, 0)
