@@ -5,7 +5,7 @@
 
 ## En curso
 
-- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas y fotosíntesis. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Sigue: luna y estaciones (mapas de la NASA); después los órganos (piden modelos con licencia libre). Falta medir Alta en una GPU modesta.
+- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas, fotosíntesis, luna y estaciones. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Los del espacio usan `src/escena/astros.ts` y `oclusion: false`. Sigue: los órganos (piden modelos con licencia libre). Falta medir Alta en una GPU modesta.
 
 ## Backlog
 

@@ -1,6 +1,7 @@
 import '../../ui/kit.css'
 import './estaciones.css'
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { fila, grupo, interruptor, metrica, modal, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
 import { h } from '../../ui/dom'
@@ -219,6 +220,7 @@ lab.append(
       grupo('Romper el sistema', h('div', { class: 'grupo' }, ideaDistanciaSwitch.el, ejeDerecho.el)),
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

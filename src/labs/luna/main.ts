@@ -1,6 +1,7 @@
 import '../../ui/kit.css'
 import './luna.css'
 import { interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { grupo, interruptor, metrica, modal, segmentado } from '../../ui/componentes'
 import { h } from '../../ui/dom'
 import { grafico } from '../../ui/grafico'
@@ -188,6 +189,7 @@ lab.append(
       irAlEclipse,
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

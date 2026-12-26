@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
+import { crearEstrellas, crearPlanoOrbita, crearSol } from '../../escena/astros'
 import { crearEscenario } from '../../escena/escenario'
 import { crearPildoras } from '../../escena/pildoras'
 import { h } from '../../ui/dom'
 import { numero } from '../../ui/formato'
-import { crearSol, crearTierra } from './cuerpos'
+import { crearTierra } from './cuerpos'
 import {
   D_AFELIO, D_PERIHELIO, EXCENTRICIDAD, FECHAS_CLAVE, YEAR, fecha, orbita, type Ciudad,
 } from './model'
@@ -15,7 +16,6 @@ const RAD = Math.PI / 180
 const R_ORBITA = 3
 const R_TIERRA = 0.55
 const R_SOL = 0.5
-const MESADA_Y = -1
 /** La órbita real es casi un círculo (e = 0,0167): en la maqueta se dibuja con una excentricidad ×5 para que se note. */
 const EXAGERACION_E = 5
 const E_VISUAL = EXCENTRICIDAD * EXAGERACION_E
@@ -46,7 +46,7 @@ function posicionTierra(d: number, salida = new THREE.Vector3()) {
 const ejeDe = (eps: number) => new THREE.Vector3(0, Math.cos(eps * RAD), -Math.sin(eps * RAD))
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { niebla: { cerca: 22, lejos: 40 } })
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, oclusion: false, bloom: 0.3 })
   const target = new THREE.Vector3(0, 0.2, 0)
   camera.position.copy(target).add(new THREE.Vector3(0, 11, 7.5))
   const controles = new OrbitControls(camera, renderer.domElement)
@@ -62,23 +62,16 @@ export function crearEscena(contenedor: HTMLElement) {
     camera.position.copy(controles.target).addScaledVector(direccion, distancia)
     controles.minDistance = distancia * 0.55
     controles.maxDistance = distancia * 1.3
-    scene.fog = new THREE.Fog(0x07100f, distancia + 8, distancia + 28)
   })
 
   // Luz: el Sol ilumina a la Tierra con rayos paralelos; el ambiente es apenas la luz del cielo.
   const sol = new THREE.DirectionalLight(0xfff3dc, 4)
   scene.add(sol, sol.target, new THREE.AmbientLight(0x9fb8d0, 0.15))
 
-  const mesada = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.2, 4.2, 0.3, 96),
-    new THREE.MeshStandardMaterial({ color: 0x17221f, emissive: 0x0f2622, roughness: 0.55, metalness: 0.3 }),
-  )
-  mesada.position.y = MESADA_Y - 0.15
-  const grilla = new THREE.PolarGridHelper(3.95, 16, 6, 64, 0x3d625a, 0x2c4640)
-  grilla.position.y = MESADA_Y + 0.005
-  const lampara = crearSol(R_SOL, MESADA_Y)
+  crearEstrellas(scene)
   const tierra = crearTierra(R_TIERRA)
-  scene.add(mesada, grilla, lampara, tierra.grupo)
+  // Contra el plano de la órbita se nota la inclinación del eje.
+  scene.add(crearPlanoOrbita(3.95), crearSol(R_SOL), tierra.grupo)
 
   // Órbita: sale de la misma función que mueve a la Tierra, así que pasa por donde ella está.
   const PUNTOS = 180
@@ -92,7 +85,7 @@ export function crearEscena(contenedor: HTMLElement) {
   // Equinoccios y solsticios: la Tierra en cada uno, con su eje (siempre apunta al mismo lado).
   const marcasClave = FECHAS_CLAVE.map((f) => {
     const p = posicionTierra(f.dia)
-    const punto = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
+    const punto = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), new THREE.MeshBasicMaterial({ color: 0xa9b8b4 }))
     punto.position.copy(p)
     const eje = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x5ec8ff, transparent: true, opacity: 0.45 }))
     scene.add(punto, eje)
@@ -101,7 +94,7 @@ export function crearEscena(contenedor: HTMLElement) {
   // Perihelio y afelio: el punto más cerca y más lejos del Sol.
   const extremos = [D_PERIHELIO, D_AFELIO].map((d) => {
     const p = posicionTierra(d)
-    const punto = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff5fa2, toneMapped: false }))
+    const punto = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff5fa2, toneMapped: false }))
     punto.position.copy(p)
     scene.add(punto)
     return { p, punto }

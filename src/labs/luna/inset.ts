@@ -39,7 +39,7 @@ export function crearInset({ scene, luna, sol, frente, intensidadSol, tam }: Con
   const ctxIdea = idea.getContext('2d')!
 
   const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 20)
-  cam.layers.set(0) // sin las capas 1: lámpara, órbita y líneas solo se ven en la maqueta
+  cam.layers.set(0) // sin las capas 1: Sol, estrellas, órbita y líneas solo se ven en la maqueta
   scene.add(frente.target)
   const dir = new THREE.Vector3()
 

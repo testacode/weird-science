@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
+import { crearEstrellas, crearPlanoOrbita, crearSol } from '../../escena/astros'
 import { crearEscenario } from '../../escena/escenario'
 import { crearPildoras } from '../../escena/pildoras'
-import { crearLuna, crearSol, crearTierra } from './cuerpos'
+import { crearLuna, crearTierra } from './cuerpos'
 import { crearInset, type Sombra } from './inset'
 import { INCLINACION, latitudLunar, nodoRespectoDelSol, type Config, type Eclipse, type IdeaSombra } from './model'
 
@@ -14,7 +15,6 @@ const R_TIERRA = 0.66
 const R_LUNA = 0.24
 const R_SOL = 0.5
 const SOL_X = -5.2
-const MESADA_Y = -1
 /** La inclinación de 5° apenas se vería: en la maqueta se dibuja ×3. El modelo usa los 5,145° reales. */
 const EXAGERACION = 3
 const INTENSIDAD_SOL = 4
@@ -38,7 +38,7 @@ export interface Cuadro {
 }
 
 export function crearEscena(contenedor: HTMLElement, tamInset: number) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor)
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, oclusion: false, bloom: 0.3 })
   camera.layers.enable(1) // capa 1: lo que se ve en la maqueta pero no desde la Tierra
   const solo = <T extends THREE.Object3D>(o: T) => (o.traverse((x) => x.layers.set(1)), o)
 
@@ -62,21 +62,15 @@ export function crearEscena(contenedor: HTMLElement, tamInset: number) {
   const frente = new THREE.DirectionalLight(0xffffff, 0)
   scene.add(sol, sol.target, frente, new THREE.AmbientLight(0x9fb8d0, 0.1))
 
-  // Mesada
-  const mesada = new THREE.Mesh(
-    new THREE.CylinderGeometry(4.7, 4.7, 0.3, 96),
-    new THREE.MeshStandardMaterial({ color: 0x17221f, emissive: 0x0f2622, roughness: 0.55, metalness: 0.3 }),
-  )
-  mesada.position.set(-1.35, MESADA_Y - 0.15, 0)
-  const grilla = new THREE.PolarGridHelper(R_ORBITA + 1.1, 16, 6, 64, 0x3d625a, 0x2c4640)
-  grilla.position.y = MESADA_Y + 0.005
-  scene.add(solo(mesada), solo(grilla))
+  scene.add(solo(crearEstrellas(scene)))
+  // Plano de la órbita de la Tierra: la Luna pasa por arriba y por abajo.
+  scene.add(solo(crearPlanoOrbita(R_ORBITA + 1.1)))
 
-  const lampara = solo(crearSol(R_SOL, MESADA_Y))
-  lampara.position.set(SOL_X, 0, 0)
-  const tierra = crearTierra(R_TIERRA)
+  const bolaSol = solo(crearSol(R_SOL))
+  bolaSol.position.set(SOL_X, 0, 0)
+  const tierra = crearTierra(R_TIERRA, bolaSol.position)
   const luna = crearLuna(R_LUNA)
-  scene.add(lampara, tierra.grupo, luna.mesh)
+  scene.add(bolaSol, tierra.grupo, luna.mesh)
 
   // Guías (solo en la maqueta): plano de la órbita terrestre, órbita lunar, ejes y ángulo.
   const linea = (color: number, opacity: number, puntos: number) =>
@@ -90,7 +84,7 @@ export function crearEscena(contenedor: HTMLElement, tamInset: number) {
   const ejeSol = solo(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(SOL_X, 0, 0), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffc857, transparent: true, opacity: 0.35 })))
   const ejeLuna = linea(0xffffff, 0.4, 2)
   const arco = linea(0xffffff, 0.9, 40)
-  const nodos = [0, 1].map(() => solo(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))))
+  const nodos = [0, 1].map(() => solo(new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), new THREE.MeshBasicMaterial({ color: 0xa9b8b4 }))))
   const cono = solo(new THREE.Mesh(
     new THREE.CylinderGeometry(R_TIERRA, R_TIERRA, 3.4, 32, 1, true),
     new THREE.MeshBasicMaterial({ color: 0xff5fa2, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false }),

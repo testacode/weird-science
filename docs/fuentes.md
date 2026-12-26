@@ -338,3 +338,8 @@ De Poly Haven (https://polyhaven.com), licencia CC0, en `src/texturas/` a 1K:
 - `madera-*`: Smoked Walnut Veneer (bloque de flotación).
 - `piedra-*`: Rock Surface (piedra de flotación).
 - `estudio.hdr`: Studio Small 08 (reflejos y luz ambiente).
+
+De la NASA (uso libre con crédito), reducidas:
+
+- `luna-color` y `luna-normal`: CGI Moon Kit, NASA's Scientific Visualization Studio, con datos de LRO (cámara LROC y altímetro LOLA). El relieve sale de la altimetría `ldem_16`, con las pendientes ×2 — https://svs.gsfc.nasa.gov/4720
+- `tierra-color` y `tierra-rugosidad`: Blue Marble Next Generation con topografía y batimetría, abril de 2004 (Reto Stöckli, NASA Earth Observatory). La rugosidad (mar liso, tierra mate) sale de la versión de julio — https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/
