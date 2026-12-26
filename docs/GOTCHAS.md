@@ -60,3 +60,7 @@
 - **Modelo cortado por un plano**: `clippingPlanes` tampoco llega a GTAO y deja el corte hueco. El corazón se cortó antes de exportar, con tapas (`manifold-3d`, `trimByPlane`; las piezas no cerradas se tapan a mano con `ShapeUtils`).
 - **GLB con meshopt**: las posiciones vienen como enteros normalizados; antes de `applyMatrix4` o de deformar hay que pasarlas a `Float32Array` (`cargarPiezas`).
 - **Partículas dentro de varios órganos translúcidos**: cada capa les apaga el color. Van con `transparent: true` y `renderOrder` mayor que el de los órganos.
+
+## Hojas y pasto de un solo plano se ven negros de atrás
+
+Con `DoubleSide`, Three.js da vuelta la normal en las caras de atrás. Si las hojas llevan la normal de la copa (para que la luz la modele como un volumen), la mitad queda a oscuras. `verdor()` en `src/labs/ciclo-agua/plantas.ts` anula ese giro cambiando `gl_FrontFacing` en el chunk `normal_fragment_begin`.

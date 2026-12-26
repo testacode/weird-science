@@ -33,19 +33,19 @@ export interface Geo {
   sismo: () => Pt
 }
 
-const COLOR = { oceanica: 0x2c3a3c, continental: 0x7d6c52, manto: 0x5c4636, astenosfera: 0x7a2c12, placa: 0x35586a }
+const COLOR = { oceanica: 0x343d3f, continental: 0x8d7a63, manto: 0x5d5046, astenosfera: 0x5e3426, placa: 0x47626c }
 const aleatorio = (a: number, b: number) => a + Math.random() * (b - a)
 export const CORTEZA_O = PROFUNDIDAD.cortezaOceanica * K
 export const CORTEZA_C = PROFUNDIDAD.cortezaContinental * K
 export const LITOSFERA = PROFUNDIDAD.litosfera * K
 export const FONDO_Y = y(PROFUNDIDAD.corte)
 
-function elipse(cx: number, cy: number, rx: number, ry: number, n = 28): Pt[] {
+export function elipse(cx: number, cy: number, rx: number, ry: number, n = 28): Pt[] {
   return Array.from({ length: n }, (_, i) => [cx + rx * Math.cos((i / n) * 2 * Math.PI), cy + ry * Math.sin((i / n) * 2 * Math.PI)] as Pt)
 }
 
 /** La astenósfera es todo el fondo del bloque: va primero y las placas se dibujan encima. */
-const astenosfera = (): Capa => ({ puntos: [[-W, FONDO_Y], [W, FONDO_Y], [W, -0.3], [-W, -0.3]], color: COLOR.astenosfera, brillo: 0.12 })
+const astenosfera = (): Capa => ({ puntos: [[-W, FONDO_Y], [W, FONDO_Y], [W, -0.3], [-W, -0.3]], color: COLOR.astenosfera, brillo: 0.16 })
 
 export const FONDO_MAR = -0.3
 /** La litósfera se engrosa con la raíz cuadrada de la distancia a la dorsal (se enfría y se hunde). */
@@ -74,7 +74,7 @@ function divergente(): Geo {
 }
 
 export const XT = -2.4
-const TOPE = 0.15
+export const TOPE = 0.15
 /** Superficie de la placa que se hunde: baja a 45° desde la fosa. */
 const placa = (x: number) => -0.3 - Math.max(0, x - XT)
 
@@ -120,7 +120,7 @@ function transformante(): Geo {
     fusion: [],
     conducto: [],
     camara: null,
-    flechas: [{ p: [-2.4, 0.1, 0.4], dir: [0, 0, 1] }, { p: [2.4, 0.1, -1.6], dir: [0, 0, -1] }],
+    flechas: [{ p: [-2.4, 0.38, 0.1], dir: [0, 0, 1] }, { p: [2.4, 0.38, -1.4], dir: [0, 0, -1] }],
     sismo: () => [aleatorio(-0.15, 0.15), -aleatorio(0.05, 15 * K)],
   }
 }

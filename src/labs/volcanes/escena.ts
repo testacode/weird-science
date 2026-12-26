@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { FONDO, crearEscenario } from '../../escena/escenario'
+import { crearMesada, iluminarEstudio } from '../../escena/estudio'
+import { correr } from '../../escena/naturaleza'
 import { crearPildoras } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import { crearBloque, type Bloque } from './bloque'
 import { crearFlujo } from './flujo'
-import { FONDO_Y, GEO, W, XT, y, type Geo } from './geometria'
+import { D, FONDO_Y, GEO, W, XT, y, type Geo } from './geometria'
 import { FUSION, PROFUNDIDAD, explosividad, logViscosidad, type Borde, type Config, type Estado } from './model'
 import { crearNube, rampa } from './nube'
 import { crearVolcan } from './volcan'
@@ -20,12 +21,16 @@ const CENTRO = new THREE.Vector3(0, -0.6, -1)
 export const viscosidadNormal = (silice: number) => THREE.MathUtils.clamp((logViscosidad(silice) - 1.5) / 6.5, 0, 1)
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.6 })
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
-  scene.environmentIntensity = 0.3
-  const sol = new THREE.DirectionalLight(0xfff0dc, 1.3)
-  sol.position.set(4, 9, 10)
-  scene.add(sol, new THREE.AmbientLight(0xbfd8d0, 0.5))
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.3, realista: true })
+  iluminarEstudio(scene, renderer, { luz: 0.85, escala: 1.3, alcance: 8 })
+  // La luz del estudio cae de arriba y apenas roza el corte: esta lo muestra de frente.
+  const frente = new THREE.DirectionalLight(0xfff0dc, 1.5)
+  frente.position.set(5, 4, 11)
+  scene.add(frente)
+  const mesada = new THREE.Group()
+  mesada.position.y = FONDO_Y
+  crearMesada(mesada, { ancho: 12.4, fondo: 4.6, z: -D / 2, escala: 1.2 })
+  scene.add(mesada)
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)
@@ -35,9 +40,9 @@ export function crearEscena(contenedor: HTMLElement) {
   controles.maxPolarAngle = 1.75
   controles.minAzimuthAngle = -0.9
   controles.maxAzimuthAngle = 0.9
-  camera.position.copy(CENTRO).add(new THREE.Vector3(0.1, 2.4, 14))
+  camera.position.copy(CENTRO).add(new THREE.Vector3(0.1, 3.4, 14))
   // En el borde transformante las placas se mueven hacia y desde la cámara: se la inclina para que se vean las flechas.
-  const POLAR = { normal: 1.4, transformante: 1.0 }
+  const POLAR = { normal: 1.32, transformante: 1.0 }
   let polarObjetivo = POLAR.normal
   let inclinando = false
   controles.addEventListener('start', () => (inclinando = false))
@@ -72,7 +77,7 @@ export function crearEscena(contenedor: HTMLElement) {
   const a1 = rotulos.crear('')
   const a2 = rotulos.crear('')
   const lugar = rotulos.crear('', { clase: 'lugar' })
-  rotulos.crear(`↓ El núcleo está a ~${numero(PROFUNDIDAD.nucleo, 0)} km (fuera de escala)`, { ancla: new THREE.Vector3(0, FONDO_Y - 0.4, 0.1) })
+  rotulos.crear(`↓ El núcleo está a ~${numero(PROFUNDIDAD.nucleo, 0)} km (fuera de escala)`, { ancla: new THREE.Vector3(0, FONDO_Y - 0.4, 1) })
 
   const cm = (v: number) => `${numero(v, Number.isInteger(v) ? 0 : 1)} cm/año`
   function rotular(b: Borde, g: Geo) {
@@ -128,8 +133,9 @@ export function crearEscena(contenedor: HTMLElement) {
       const mover = (p: Parameters<typeof flujo.mover>[0], paso: number) => {
         if (!flujo.mover(p, paso)) volcan.mover(p, paso)
       }
-      brillo.paso(dt, mover)
-      humo.paso(dt, mover)
+      correr(dt)
+      brillo.paso(dt, camera, mover)
+      humo.paso(dt, camera, mover)
       flujo.anillos(dt)
       zona.el.hidden = geo.fusion.length === 0 || e.fusion < 0.4
       if (inclinando) {

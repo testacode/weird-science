@@ -5,7 +5,7 @@
 
 ## En curso
 
-- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas, fotosíntesis, luna, estaciones, respiratorio, circulatorio y digestivo. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Los del espacio usan `src/escena/astros.ts` y `oclusion: false`. Los órganos usan `src/escena/organos.ts` y `src/modelos/` (créditos en `docs/fuentes.md`). Quedan sin migrar célula, ciclo del agua, eco, partículas, sonido y volcanes. Falta medir Alta en una GPU modesta.
+- **Labs realistas**: listos flotación, circuito, imanes, luz, electrostática, mezclas, fotosíntesis, luna, estaciones, respiratorio, circulatorio, digestivo, volcanes y ciclo del agua. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio`, `crearMesada` y `conSombra` de `src/escena/estudio.ts`, materiales de `src/escena/materiales.ts` y `selectorCalidad()` en la consola. Los del espacio usan `src/escena/astros.ts` y `oclusion: false`. Los órganos usan `src/escena/organos.ts` y `src/modelos/` (créditos en `docs/fuentes.md`). Los de la Tierra usan `src/escena/naturaleza.ts` (roca, agua, magma) y `bocanadas.ts` (humo y nubes). Quedan sin migrar célula, eco, partículas y sonido. Falta medir Alta en una GPU modesta.
 
 ## Backlog
 

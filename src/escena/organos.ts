@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { RUIDO_GLSL } from './ruido'
 
 type Piezas = Record<string, THREE.BufferGeometry>
 
@@ -75,13 +76,7 @@ export interface OpcionesTejido extends THREE.MeshPhysicalMaterialParameters {
 const RUIDO = `
 varying vec3 vTejido;
 uniform vec3 uMancha; uniform vec3 uFibras; uniform float uGrano; uniform float uRelieve; uniform float uCanto; uniform float uMezcla;
-float azarT(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float ruidoT(vec3 x) {
-  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(azarT(i), azarT(i + vec3(1,0,0)), f.x), mix(azarT(i + vec3(0,1,0)), azarT(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(azarT(i + vec3(0,0,1)), azarT(i + vec3(1,0,1)), f.x), mix(azarT(i + vec3(0,1,1)), azarT(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-float mantoT(vec3 p) { return ruidoT(p) * 0.55 + ruidoT(p * 2.7) * 0.3 + ruidoT(p * 7.3) * 0.15; }`
+${RUIDO_GLSL}`
 
 /** Tejido húmedo: color con manchas, relieve fino y una película brillante. Todo sale de la posición, sin texturas. */
 export function tejido({ mancha, grano = 3, relieve = 0.02, fibras = [1, 1, 1], canto, ...resto }: OpcionesTejido) {

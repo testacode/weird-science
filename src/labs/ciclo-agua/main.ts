@@ -6,6 +6,7 @@ import { deslizador } from '../../ui/deslizador'
 import { h } from '../../ui/dom'
 import { grafico } from '../../ui/grafico'
 import { hud } from '../../ui/hud'
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorPreguntas, prediccion } from '../../ui/prediccion'
 import { COMO_FUNCIONA, GANCHO, RESERVORIO_TEXTO, num, relato } from './contenido'
 import { crearEscena } from './escena'
@@ -195,6 +196,7 @@ lab.append(
       grupo('Romper el sistema', h('div', { class: 'grupo' }, apagarSol.el, talar.el)),
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),

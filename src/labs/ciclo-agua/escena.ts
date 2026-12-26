@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
+import { iluminarEstudio } from '../../escena/estudio'
+import { correr } from '../../escena/naturaleza'
 import { crearPildoras } from '../../escena/pildoras'
 import { numero } from '../../ui/formato'
 import { crearAgua } from './agua'
@@ -14,7 +15,7 @@ import { crearTerrario } from './terrario'
 import { crearTerreno } from './terreno'
 
 /** Lo que tiene que entrar a lo ancho y a lo alto (unidades del mundo): del terrario al poste de la lámpara, de la mesada al brazo. */
-const ANCHO_MUNDO = 10.2
+const ANCHO_MUNDO = 11.4
 const ALTO_MUNDO = 6.9
 const CENTRO = new THREE.Vector3(0.4, 2.7, 0)
 
@@ -22,14 +23,21 @@ const CENTRO = new THREE.Vector3(0.4, 2.7, 0)
 const hacia = (actual: number, meta: number, veloz: number, dt: number) => actual + (meta - actual) * (1 - Math.exp(-veloz * dt))
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor)
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { bloom: 0.2, realista: true })
+  // Bajo: la que manda es la lámpara que hace de Sol.
+  iluminarEstudio(scene, renderer, { luz: 0.4 })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)
   controles.enableDamping = true
   controles.maxPolarAngle = Math.PI * 0.49
   controles.enablePan = false
+
+  const terrario = crearTerrario(scene)
+  const terreno = crearTerreno(scene)
+  const agua = crearAgua(scene, terreno.altura)
+  const plantas = crearPlantas(scene, terreno.altura)
+  const cielo = crearCielo(scene, terreno.altura)
 
   // Aleja la cámara hasta que la maqueta entre en el hueco que dejan los HUD (el kit la centra en ese hueco).
   camera.position.copy(CENTRO).add(new THREE.Vector3(0.2, 0.9, 3))
@@ -42,13 +50,11 @@ export function crearEscena(contenedor: HTMLElement) {
     controles.minDistance = distancia * 0.55
     controles.maxDistance = distancia * 1.3
     scene.fog = new THREE.Fog(0x07100f, distancia + 12, distancia + 34)
+    // Píxeles por unidad a distancia 1, para las nubes y el vapor.
+    const escala = (alto * renderer.getPixelRatio()) / (2 * tanV)
+    cielo.escala(escala)
+    plantas.escala(escala)
   })
-
-  const terrario = crearTerrario(scene)
-  const terreno = crearTerreno(scene)
-  const agua = crearAgua(scene, terreno.altura)
-  const plantas = crearPlantas(scene, terreno.altura)
-  const cielo = crearCielo(scene, terreno.altura)
 
   // Etiquetas HTML ancladas a la maqueta.
   const rotulos = crearPildoras(contenedor, camera)
@@ -84,11 +90,12 @@ export function crearEscena(contenedor: HTMLElement) {
       relieve = hacia(relieve, ef.montana ? 1 : 0, 2.5, dt)
       cobertura = hacia(cobertura, ef.plantas, 2, dt)
 
+      correr(dtVisual)
       terrario.actualizar(solVisual)
       terreno.actualizar(relieve, cobertura, e.suelo / S_MAX)
       agua.actualizar(e, f, dtVisual, ahora)
-      plantas.actualizar(ef.plantas, f.trans, dt, dtVisual, ahora)
-      cielo.actualizar(e, f, nivelMar(e.mar), relieve, dtVisual, ahora)
+      plantas.actualizar(ef.plantas, f.trans, solVisual, dt, dtVisual, ahora, camera)
+      cielo.actualizar(e, f, nivelMar(e.mar), relieve, solVisual, dtVisual, ahora, camera)
 
       mar.ancla.y = nivelMar(e.mar) + 0.12
       suelo.ancla.y = 0.3

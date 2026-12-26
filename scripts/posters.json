@@ -1,6 +1,6 @@
 {
   "celula": { "recorte": [250, 0, 1100] },
-  "ciclo-agua": { "recorte": [40, 0, 1450] },
+  "ciclo-agua": { "boton": "Montaña", "espera": 6000, "recorte": [250, 60, 1120] },
   "circuito": { "escala": 1.5, "girar": [-90, -40], "recorte": [330, 130, 1050] },
   "circulatorio": { "girar": [-60, 0], "recorte": [385, 40, 830] },
   "digestivo": { "boton": "Explotada", "recorte": [110, 30, 1440] },
@@ -16,5 +16,5 @@
   "particulas": { "boton": "Calentar", "recorte": [380, 80, 1100] },
   "respiratorio": { "girar": [-60, 0], "recorte": [110, 90, 1080] },
   "sonido": { "girar": [-60, 20], "recorte": [260, 170, 1100] },
-  "volcanes": { "girar": [-60, 20], "recorte": [420, 180, 960] }
+  "volcanes": { "girar": [-50, 10], "espera": 9000, "recorte": [350, 20, 900] }
 }

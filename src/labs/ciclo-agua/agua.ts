@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { COLOR, MEDIO_X, MEDIO_Z, nivelMar, puntoRio, semilla } from './constantes'
+import { aguaViva } from '../../escena/naturaleza'
+import { MEDIO_X, MEDIO_Z, nivelMar, puntoRio, semilla } from './constantes'
 import { S_MAX, type Estado, type Flujos } from './model'
 
 const MUESTRAS_RIO = 48
@@ -14,13 +15,13 @@ export function crearAgua(scene: THREE.Scene, altura: Altura) {
   // --- Mar ---
   const mar = new THREE.Mesh(
     new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshPhysicalMaterial({ color: 0x2a8fbf, transparent: true, opacity: 0.34, roughness: 0.1, envMapIntensity: 0.3, depthWrite: false }),
+    new THREE.MeshPhysicalMaterial({ color: 0x1b6f92, transparent: true, opacity: 0.42, roughness: 0.12, specularIntensity: 0.4, depthWrite: false }),
   )
   const ancho = MEDIO_X - 0.02
   mar.position.x = -ancho / 2
   const superficie = new THREE.Mesh(
-    new THREE.PlaneGeometry(ancho, MEDIO_Z * 2 - 0.04, 28, 10).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.18, depthWrite: false }),
+    new THREE.PlaneGeometry(ancho, MEDIO_Z * 2 - 0.04, 90, 36).rotateX(-Math.PI / 2),
+    aguaViva({ color: 0x2a86a6, opacity: 0.55, olas: 4.5, marejada: 0.03 }),
   )
   superficie.position.x = -ancho / 2
   scene.add(mar, superficie)
@@ -39,7 +40,9 @@ export function crearAgua(scene: THREE.Scene, altura: Altura) {
   for (let i = 0; i < MUESTRAS_RIO - 1; i++) cIdx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3)
   cinta.setAttribute('position', new THREE.BufferAttribute(cPos, 3))
   cinta.setIndex(cIdx)
-  const cintaMat = new THREE.MeshBasicMaterial({ color: COLOR.rio, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })
+  cinta.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: cPos.length }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3))
+  const cintaMat = aguaViva({ color: 0x1f7684, side: THREE.DoubleSide, olas: 9, marejada: 0.03, corriente: [-0.6, 0] })
+  cintaMat.polygonOffset = true
   const rio = new THREE.Mesh(cinta, cintaMat)
   rio.frustumCulled = false
   scene.add(rio)
@@ -52,7 +55,7 @@ export function crearAgua(scene: THREE.Scene, altura: Altura) {
   for (let i = 0; i < NAPA_N - 1; i++) nIdx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 2, 2 * i + 1, 2 * i + 3)
   napa.setAttribute('position', new THREE.BufferAttribute(nPos, 3))
   napa.setIndex(nIdx)
-  const napaMesh = new THREE.Mesh(napa, new THREE.MeshBasicMaterial({ color: COLOR.rio, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }))
+  const napaMesh = new THREE.Mesh(napa, new THREE.MeshBasicMaterial({ color: 0x1f7f88, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }))
   napaMesh.frustumCulled = false
   scene.add(napaMesh)
 
@@ -80,14 +83,15 @@ export function crearAgua(scene: THREE.Scene, altura: Altura) {
       superficie.position.y = nivel + 0.004
       for (let i = 0; i < olas.count; i++) {
         const x = olas.getX(i)
-        olas.setY(i, 0.012 * Math.sin(x * 3.1 + t * 1.6) + 0.01 * Math.sin(olas.getZ(i) * 4 + t * 1.2))
+        olas.setY(i, 0.018 * Math.sin(x * 3.1 - t * 1.6) + 0.012 * Math.sin(olas.getZ(i) * 4 + x * 2 + t * 1.2))
       }
       olas.needsUpdate = true
+      superficie.geometry.computeVertexNormals()
 
       // Río: más ancho y más visible con más caudal.
       const caudal = Math.min(1, f.rio / 0.8)
-      const semiancho = 0.04 + 0.1 * caudal
-      cintaMat.opacity = e.rio < 0.05 ? 0 : 0.2 + 0.5 * caudal
+      const semiancho = 0.06 + 0.13 * caudal
+      cintaMat.opacity = e.rio < 0.05 ? 0 : 0.45 + 0.4 * caudal
       trazo.forEach((pt, i) => {
         for (const [k, signo] of [[0, -1], [1, 1]] as const) {
           const x = pt.x + lado[i].x * semiancho * signo
@@ -110,7 +114,7 @@ export function crearAgua(scene: THREE.Scene, altura: Altura) {
         tRio[i] = (tRio[i] + dt * 0.3 * (1 + 0.5 * Math.sin(i))) % 1
         puntoRio(tRio[i], p)
         p.y = altura(p.x, p.z) + 0.05
-        escorrentia.setMatrixAt(i, m4.compose(p, q, s.setScalar(i < nRio ? 0.032 : 0)))
+        escorrentia.setMatrixAt(i, m4.compose(p, q, s.setScalar(i < nRio ? 0.024 : 0)))
       }
       escorrentia.instanceMatrix.needsUpdate = true
 
@@ -121,7 +125,7 @@ export function crearAgua(scene: THREE.Scene, altura: Altura) {
         const arriba = altura(x, MEDIO_Z) - 0.02
         const abajo = Math.max(0.05, Math.min(techo, altura(x, MEDIO_Z) * 0.85))
         v.set(x, arriba + (abajo - arriba) * tSuelo[i], MEDIO_Z + 0.014)
-        infiltracion.setMatrixAt(i, m4.compose(v, q, s.setScalar(i < nSuelo && arriba > abajo ? 0.03 : 0)))
+        infiltracion.setMatrixAt(i, m4.compose(v, q, s.setScalar(i < nSuelo && arriba > abajo ? 0.024 : 0)))
       }
       infiltracion.instanceMatrix.needsUpdate = true
     },

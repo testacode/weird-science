@@ -2,7 +2,7 @@
 # Posters de la portada: abre cada lab con ?captura (solo la escena 3D) en un Chromium headless propio,
 # espera a que la escena se asiente, saca una captura y la guarda en src/posters/<slug>.webp (la portada la importa).
 # El encuadre de cada lab está en posters.json, en px de una ventana de 1600x900: `recorte` [x, y, ancho] en 16:9, `boton` que
-# se aprieta antes, `girar` [x, y] la cámara y `escala` de la captura (2; el circuito a 2 cuelga la captura headless).
+# se aprieta antes, `girar` [x, y] la cámara, `espera` en ms antes de la foto y `escala` de la captura (2; el circuito a 2 cuelga la captura headless).
 # Uso: con un dev server corriendo, `scripts/posters.sh [url-base] [slug...]` (default http://localhost:5173, todos los labs).
 set -euo pipefail
 
@@ -31,9 +31,9 @@ trap '"${AB[@]}" close >/dev/null 2>&1 || true' EXIT
 for slug in "${SLUGS[@]}"; do
   # shellcheck disable=SC2016 # es JavaScript: el shell no tiene que expandir nada.
   # Escala, recorte (ya en px de la captura) y lo que hay que hacer en la página antes de la foto.
-  read -r escala x y ancho alto < <(node -e '
-    const { escala = 2, recorte: [x, y, w] = [0, 0, 1600], boton, girar } = JSON.parse(require("fs").readFileSync(process.argv[1]))[process.argv[2]] ?? {}
-    console.log(escala, ...[x, y, w, (w * 9) / 16].map((n) => Math.floor(n * escala)))
+  read -r escala espera x y ancho alto < <(node -e '
+    const { escala = 2, espera = process.argv[4], recorte: [x, y, w] = [0, 0, 1600], boton, girar } = JSON.parse(require("fs").readFileSync(process.argv[1]))[process.argv[2]] ?? {}
+    console.log(escala, espera, ...[x, y, w, (w * 9) / 16].map((n) => Math.floor(n * escala)))
     const pagina = (boton, girar) => {
       const botones = () => [...document.querySelectorAll("button")]
       const saltar = () => botones().find((b) => b.textContent.startsWith("Saltar"))?.click()
@@ -48,7 +48,7 @@ for slug in "${SLUGS[@]}"; do
       return "listo"
     }
     require("fs").writeFileSync(process.argv[3], `(${pagina})(${JSON.stringify(boton ?? null)}, ${JSON.stringify(girar ?? null)})`)
-  ' "$ENCUADRES" "$slug" "$TMP/accion.js")
+  ' "$ENCUADRES" "$slug" "$TMP/accion.js" "$ESPERA_MS")
   "${AB[@]}" set viewport 1600 900 "$escala" >/dev/null
   url="$BASE/labs/$slug/?captura"
   "${AB[@]}" open "$url" >/dev/null
@@ -60,7 +60,7 @@ for slug in "${SLUGS[@]}"; do
   if [ "$hay" != "true" ]; then echo "✗ $slug: sin escena 3D, freno" >&2; exit 1; fi
   "${AB[@]}" eval "new Promise((r) => setTimeout(r, 2500))" >/dev/null
   "${AB[@]}" eval "$(cat "$TMP/accion.js")" >/dev/null
-  "${AB[@]}" eval "new Promise((r) => setTimeout(r, $ESPERA_MS))" >/dev/null
+  "${AB[@]}" eval "new Promise((r) => setTimeout(r, $espera))" >/dev/null
   "${AB[@]}" screenshot "$TMP/$slug.png" >/dev/null
   cwebp -quiet -q 82 -crop "$x" "$y" "$ancho" "$alto" -resize 1280 720 "$TMP/$slug.png" -o "$SALIDA/$slug.webp"
   echo "✓ $slug ($(du -h "$SALIDA/$slug.webp" | cut -f1))"

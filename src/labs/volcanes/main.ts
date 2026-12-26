@@ -5,6 +5,7 @@ import { grupo, metrica, modal, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
 import { h } from '../../ui/dom'
 import { hud } from '../../ui/hud'
+import { selectorCalidad } from '../../ui/calidad'
 import { interruptorPreguntas, prediccion } from '../../ui/prediccion'
 import { COMO_FUNCIONA, GANCHO, NOMBRE_ERUPCION, NOMBRE_MAGMA, exp10, num, relato } from './contenido'
 import { crearEscena, viscosidadNormal } from './escena'
@@ -146,6 +147,7 @@ lab.append(
       sinMagma,
       interruptorAvanzado(),
       interruptorPreguntas(),
+      selectorCalidad(),
     ),
     pred.el,
   ),
