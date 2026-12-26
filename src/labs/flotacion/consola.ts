@@ -1,6 +1,7 @@
 // Consola de controles: objeto, líquido, sal, tamaño, "romper el sistema" e info avanzada.
 
 import { av, interruptorAvanzado } from '../../ui/avanzado'
+import { selectorCalidad } from '../../ui/calidad'
 import { grupo, interruptor, segmentado } from '../../ui/componentes'
 import { deslizador } from '../../ui/deslizador'
 import { h } from '../../ui/dom'
@@ -74,6 +75,7 @@ export function crearConsola(a: Acciones, inicial: Config) {
       h('div', { class: 'grupo' }, h('span', {}, 'Cambiar de planeta'), planeta.el))),
     interruptorAvanzado(),
     interruptorPreguntas(),
+    selectorCalidad(),
   )
 
   return {

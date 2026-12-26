@@ -5,7 +5,7 @@
 
 ## En curso
 
-- Nada.
+- **Labs realistas** (`feat/realismo`, sin mergear): escenario compartido y piloto de flotación listos. Para migrar un lab: `crearEscenario(..., { realista: true })`, `iluminarEstudio` y `crearMesada` de `src/escena/estudio.ts`, `castShadow`/`receiveShadow` en sus mallas y `selectorCalidad()` en la consola. Sigue: mezclas, circuito, luz, electrostática, imanes y fotosíntesis; después luna y estaciones (mapas de la NASA); al final los órganos (piden modelos con licencia libre). Falta medir Alta en una GPU modesta.
 
 ## Backlog
 

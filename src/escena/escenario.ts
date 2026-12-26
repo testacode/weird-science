@@ -4,7 +4,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { ALTA } from '../ui/calidad'
 import '../ui/captura'
+import { Oclusion } from './oclusion'
 
 export const FONDO = 0x07100f
 
@@ -13,12 +15,15 @@ export interface OpcionesEscenario {
   bloom?: number
   /** Distancias (desde la cámara) donde empieza y termina la niebla. Alejarlas si la cámara queda lejos de la maqueta. */
   niebla?: { cerca: number; lejos: number }
+  /** Lab con el selector de calidad gráfica: sombras, oclusión ambiental y antialias real en Alta; resolución reducida en Baja. */
+  realista?: boolean
 }
 
-export function crearEscenario(contenedor: HTMLElement, { bloom: fuerzaBloom = 0.35, niebla = { cerca: 16, lejos: 34 } }: OpcionesEscenario = {}) {
+export function crearEscenario(contenedor: HTMLElement, { bloom: fuerzaBloom = 0.35, niebla = { cerca: 16, lejos: 34 }, realista = false }: OpcionesEscenario = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.setPixelRatio(realista && !ALTA ? 1 : Math.min(window.devicePixelRatio, 2))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.shadowMap.enabled = realista && ALTA
   // La maqueta es dibujo puro: se anuncia como imagen con el nombre del lab (el título de la página sin el sitio).
   renderer.domElement.setAttribute('role', 'img')
   renderer.domElement.setAttribute('aria-label', `Maqueta 3D: ${document.title.split(' · ')[0]}`)
@@ -31,7 +36,10 @@ export function crearEscenario(contenedor: HTMLElement, { bloom: fuerzaBloom = 0
 
   // OutputPass va último: aplica tone mapping y espacio de color.
   const composer = new EffectComposer(renderer)
+  // El `antialias` del renderer no alcanza al buffer del composer: las muestras se piden acá.
+  if (realista) composer.renderTarget1.samples = composer.renderTarget2.samples = ALTA ? 4 : 2
   composer.addPass(new RenderPass(scene, camera))
+  if (realista && ALTA) composer.addPass(new Oclusion(scene, camera))
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), fuerzaBloom, 0.4, 0.85)
   composer.addPass(bloom)
   composer.addPass(new OutputPass())

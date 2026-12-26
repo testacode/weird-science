@@ -329,3 +329,12 @@ Consultas en navegador real (agent-browser) el 2026-10-01, hechas por el agente 
 - Hawái y plumas (solo en el texto). — "Hawaii hotspot" y "Mantle plume", Wikipedia — https://en.wikipedia.org/wiki/Hawaii_hotspot
 - Parámetros: recta de viscosidad log₁₀η = 1,5 + 0,283·(SiO₂−50); explosividad 0–1 con gas 1 − e^(−agua/2) y corte de viscosidad 10^2,5 Pa·s, umbrales 0,3 y 0,6; producción por borde (solo el cero del transformante y el orden son datos); subducción a 45°; escalas de dibujo exageradas.
 - No verificados y no usados: fuente del Kīlauea a 80–100 km, Pacífico a 7,4 cm/año, proporciones de gas 0,5–2 / 5–8 %.
+
+## Texturas e iluminación
+
+De Poly Haven (https://polyhaven.com), licencia CC0, en `src/texturas/` a 1K:
+
+- `nogal-*`: Black Walnut Veneer 02 (mesada).
+- `madera-*`: Smoked Walnut Veneer (bloque de flotación).
+- `piedra-*`: Rock Surface (piedra de flotación).
+- `estudio.hdr`: Studio Small 08 (reflejos y luz ambiente).

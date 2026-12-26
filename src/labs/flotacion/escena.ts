@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { h } from '../../ui/dom'
 import { encuadrarEntreHuds } from '../../escena/encuadre'
 import { crearEscenario } from '../../escena/escenario'
@@ -23,8 +22,7 @@ const LARGO_MAXIMO = 3.2
 const SEPARACION = 0.34
 
 export function crearEscena(contenedor: HTMLElement) {
-  const { scene, camera, renderer, render } = crearEscenario(contenedor)
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  const { scene, camera, renderer, render } = crearEscenario(contenedor, { realista: true, bloom: 0.12 })
 
   const controles = new OrbitControls(camera, renderer.domElement)
   controles.target.copy(CENTRO)
@@ -46,7 +44,7 @@ export function crearEscena(contenedor: HTMLElement) {
     scene.fog = new THREE.Fog(0x07100f, distancia + 12, distancia + 34)
   })
 
-  const pecera = crearPecera(scene)
+  const pecera = crearPecera(scene, renderer)
   const objetos = crearObjetos(scene)
   const flechaPeso = crearFlecha(scene, COLOR_PESO)
   const flechaEmpuje = crearFlecha(scene, COLOR_EMPUJE)
@@ -66,15 +64,19 @@ export function crearEscena(contenedor: HTMLElement) {
   }
 
   let anterior = 0
+  let tAnterior = 0
   return {
     dibujar(c: Config, e: Estado, d: Derivados, ahora: number) {
       const dt = Math.min(ahora - anterior, 0.1)
       anterior = ahora
-      pecera.actualizar(c, dt)
+      const dim = dimensiones(c)
+      // Solo empuja el agua mientras cruza la superficie: ni en el aire ni ya hundido.
+      const cruza = d.sumergido > 0 && d.sumergido < 1
+      pecera.actualizar(c, dt, e.t - tAnterior, { v: cruza ? e.v * ESCALA : 0, radio: (dim.ancho * ESCALA) / 2 })
+      tAnterior = e.t
       objetos.actualizar(c, e, pecera.color)
 
       // Las flechas: misma escala para un objeto (la da su peso en la Tierra), proporcionales a la fuerza.
-      const dim = dimensiones(c)
       const k = LARGO_REFERENCIA / pesoReferencia(c.objeto)
       const largo = (fuerza: number) => Math.min(fuerza * k, LARGO_MAXIMO)
       const yc = mundoY(e.y)
